@@ -75,6 +75,17 @@ def pack_pet(source: Path, destination: Path) -> None:
         if type(clip.get("loop")) is not bool:
             raise ValueError(f"{label} loop must be true or false.")
 
+    event_reactions = spec.get("event_reactions", {})
+    if not isinstance(event_reactions, dict):
+        raise ValueError("event_reactions must map app events to animation names in a JSON object.")
+    for event, animation in event_reactions.items():
+        if not event.strip() or event != event.strip():
+            raise ValueError("event_reactions needs nonempty event names without surrounding whitespace.")
+        if not isinstance(animation, str) or animation not in animations:
+            raise ValueError(f"event_reactions entry {event!r} must name an existing animation.")
+        if animations[animation]["loop"]:
+            raise ValueError(f"event_reactions entry {event!r} must use a non-looping animation.")
+
     look_directions = spec.get("look_directions", [])
     if (
         not isinstance(look_directions, list)
@@ -123,6 +134,9 @@ def pack_pet(source: Path, destination: Path) -> None:
             preview_frames.append(make_preview(frame, f"Look {degrees:g}°"))
             preview_durations.append(180)
         manifest["look_directions"] = poses
+
+    if event_reactions:
+        manifest["event_reactions"] = event_reactions
 
     with tempfile.TemporaryDirectory(prefix=".pet-pack-", dir=destination.parent) as temp:
         pack = Path(temp) / "pack"

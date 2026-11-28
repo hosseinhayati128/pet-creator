@@ -50,6 +50,7 @@ class PackPetTests(unittest.TestCase):
         manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["version"], 1)
         self.assertNotIn("look_directions", manifest)
+        self.assertNotIn("event_reactions", manifest)
         self.assertEqual(manifest["frame_size"], [24, 20])
         self.assertEqual(manifest["anchor"], [12, 17])
         self.assertEqual(
@@ -125,6 +126,32 @@ class PackPetTests(unittest.TestCase):
                 result = self.run_packer()
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("look_directions", result.stderr)
+                self.assertFalse(self.output.exists())
+
+    def test_exports_app_event_reactions_alongside_look_directions(self):
+        self.spec["event_reactions"] = {"countdown.near_end": "wave", "task.done": "wave"}
+        self.spec["look_directions"] = ["a.png", "b.png", "c.png", "a.png"]
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["event_reactions"], self.spec["event_reactions"])
+        self.assertEqual(len(manifest["look_directions"]), 4)
+
+    def test_rejects_invalid_app_event_reactions(self):
+        invalid_mappings = (
+            ["wave"],
+            {"": "wave"},
+            {"countdown.near_end": None},
+            {"countdown.near_end": "missing"},
+            {"countdown.near_end": "rest"},
+        )
+        for index, reactions in enumerate(invalid_mappings):
+            with self.subTest(reactions=reactions):
+                self.output = self.root / f"invalid-events-{index}"
+                self.spec["event_reactions"] = reactions
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("event_reactions", result.stderr)
                 self.assertFalse(self.output.exists())
 
     def test_rejects_blank_frame_before_writing_pack(self):

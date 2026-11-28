@@ -51,3 +51,16 @@ Add an optional top-level `look_directions` array with 4, 8, or 16 equally space
 ```
 
 Eight poses use 45° steps. Sixteen poses use 22.5° steps. Keep the feet or other chosen pivot in the same place as the normal idle pose, and check the gaze against the angle labels in the preview. The exported array gives each pose's `degrees`, `x`, and `y`. Up is 0°, right is 90°, down is 180°, and left is 270°. The consumer selects the pose closest to its target direction.
+
+## App event reactions
+
+Add an optional top-level `event_reactions` object when a named event should play a one-shot animation. Keys are case-sensitive event IDs from the destination app. Each value must be the name of an animation in the same pack with `loop` set to `false`.
+
+```json
+"event_reactions": {
+  "countdown.near_end": "heads_up",
+  "task.done": "celebrate"
+}
+```
+
+The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
