@@ -13,6 +13,8 @@ Read the app's asset loader, manifest, or sample pack if one exists. Use its fil
 
 For each requested animation, record its name, what makes it play, and whether it loops or plays once. For an event-driven desktop companion, start with idle motion and add only the reactions the brief calls for. Choose a stable anchor inside a transparent canvas and carry it through every frame. Judge readability at the actual display size.
 
+For a pet that looks toward a cursor or target, prepare directional poses using the anchor from its idle pose. Review up, right, down, and left first, then the intermediate poses. The [portable pack's look direction format](references/portable-pack.md#look-directions) defines playback order and angle labels.
+
 ## Produce the frames
 
 Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.

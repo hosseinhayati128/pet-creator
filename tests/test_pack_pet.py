@@ -49,6 +49,7 @@ class PackPetTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["version"], 1)
+        self.assertNotIn("look_directions", manifest)
         self.assertEqual(manifest["frame_size"], [24, 20])
         self.assertEqual(manifest["anchor"], [12, 17])
         self.assertEqual(
@@ -65,6 +66,66 @@ class PackPetTests(unittest.TestCase):
             self.assertEqual(preview.n_frames, 3)
             preview.seek(2)
             self.assertEqual(preview.info["duration"], 200)
+
+    def test_exports_per_frame_durations_in_manifest_and_preview(self):
+        self.spec["animations"]["rest"]["frame_ms"] = [2500, 70]
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            [frame["duration_ms"] for frame in manifest["animations"]["rest"]["frames"]],
+            [2500, 70],
+        )
+        with Image.open(self.output / "preview.gif") as preview:
+            playback_times = []
+            for index in range(preview.n_frames):
+                preview.seek(index)
+                playback_times.append(preview.info["duration"])
+            self.assertEqual(playback_times, [2500, 70, 200])
+
+    def test_rejects_incorrect_per_frame_durations(self):
+        for durations, message in [
+            ([100], "one duration per frame"),
+            ([100, 150, 200], "one duration per frame"),
+            ([100, True], "from 10 to 60000"),
+            ([9, 100], "from 10 to 60000"),
+            ([100, 60001], "from 10 to 60000"),
+        ]:
+            with self.subTest(durations=durations):
+                self.spec["animations"]["rest"]["frame_ms"] = durations
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(self.output.exists())
+
+    def test_exports_look_directions_clockwise_from_up(self):
+        for count in (4, 8, 16):
+            with self.subTest(count=count):
+                self.output = self.root / f"pack-{count}"
+                self.spec["look_directions"] = ["a.png", "b.png", "c.png", "a.png"] * (count // 4)
+                result = self.run_packer()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+                self.assertEqual(
+                    manifest["look_directions"],
+                    [{"degrees": 360 * index / count, "x": 24 * index, "y": 40}
+                     for index in range(count)],
+                )
+                with Image.open(self.output / "sprites.png") as atlas:
+                    self.assertEqual(atlas.size, (24 * count, 60))
+                    self.assertEqual(atlas.getpixel((24 + 10, 50)), (0, 128, 0, 255))
+                with Image.open(self.output / "preview.gif") as preview:
+                    self.assertEqual(preview.n_frames, 3 + count)
+
+    def test_rejects_invalid_look_pose_lists(self):
+        for index, invalid in enumerate(("a.png", ["a.png"] * 3, ["a.png", "b.png", "", "c.png"])):
+            with self.subTest(look_directions=invalid):
+                self.output = self.root / f"invalid-{index}"
+                self.spec["look_directions"] = invalid
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("look_directions", result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_rejects_blank_frame_before_writing_pack(self):
         Image.new("RGBA", (24, 20)).save(self.root / "b.png")

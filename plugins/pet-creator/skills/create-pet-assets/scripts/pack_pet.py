@@ -66,13 +66,27 @@ def pack_pet(source: Path, destination: Path) -> None:
             isinstance(path, str) and path.strip() for path in frames
         ):
             raise ValueError(f"{label} needs a list of PNG frame paths.")
-        if type(duration) is not int or not 10 <= duration <= 60_000:
-            raise ValueError(f"{label} frame_ms must be an integer from 10 to 60000.")
+        durations = duration if isinstance(duration, list) else [duration] * len(frames)
+        if len(durations) != len(frames):
+            raise ValueError(f"{label} frame_ms must have one duration per frame.")
+        if any(type(value) is not int or not 10 <= value <= 60_000 for value in durations):
+            raise ValueError(f"{label} frame_ms values must be integers from 10 to 60000.")
+        clip["frame_ms"] = durations
         if type(clip.get("loop")) is not bool:
             raise ValueError(f"{label} loop must be true or false.")
 
-    columns = max(len(clip["frames"]) for clip in animations.values())
-    atlas_size = (columns * width, len(animations) * height)
+    look_directions = spec.get("look_directions", [])
+    if (
+        not isinstance(look_directions, list)
+        or len(look_directions) not in (0, 4, 8, 16)
+        or not all(isinstance(path, str) and path.strip() for path in look_directions)
+    ):
+        raise ValueError("look_directions must contain 4, 8, or 16 PNG paths in clockwise order from up.")
+
+    animation_columns = max(len(clip["frames"]) for clip in animations.values())
+    columns = max(animation_columns, len(look_directions))
+    rows = len(animations) + (1 if look_directions else 0)
+    atlas_size = (columns * width, rows * height)
     if max(atlas_size) > 8192 or atlas_size[0] * atlas_size[1] > 16_777_216:
         raise ValueError("The atlas exceeds 8192 pixels per side or 16 megapixels.")
     manifest = {
@@ -88,8 +102,7 @@ def pack_pet(source: Path, destination: Path) -> None:
     preview_durations = []
     for row, (label, clip) in enumerate(animations.items()):
         frames = []
-        duration = clip["frame_ms"]
-        for column, filename in enumerate(clip["frames"]):
+        for column, (filename, duration) in enumerate(zip(clip["frames"], clip["frame_ms"], strict=True)):
             frame = read_frame(source.parent / filename, (width, height))
             left, top = column * width, row * height
             atlas.paste(frame, (left, top))
@@ -97,6 +110,19 @@ def pack_pet(source: Path, destination: Path) -> None:
             preview_frames.append(make_preview(frame, label))
             preview_durations.append(duration)
         manifest["animations"][label] = {"loop": clip["loop"], "frames": frames}
+
+    if look_directions:
+        poses = []
+        top = len(animations) * height
+        for column, filename in enumerate(look_directions):
+            frame = read_frame(source.parent / filename, (width, height))
+            left = column * width
+            degrees = 360 * column / len(look_directions)
+            atlas.paste(frame, (left, top))
+            poses.append({"degrees": degrees, "x": left, "y": top})
+            preview_frames.append(make_preview(frame, f"Look {degrees:g}°"))
+            preview_durations.append(180)
+        manifest["look_directions"] = poses
 
     with tempfile.TemporaryDirectory(prefix=".pet-pack-", dir=destination.parent) as temp:
         pack = Path(temp) / "pack"
