@@ -75,6 +75,22 @@ def pack_pet(source: Path, destination: Path) -> None:
         if type(clip.get("loop")) is not bool:
             raise ValueError(f"{label} loop must be true or false.")
 
+    drag_animation = spec.get("drag_animation")
+    if "drag_animation" in spec:
+        if not isinstance(drag_animation, str) or drag_animation not in animations:
+            raise ValueError("drag_animation must name an existing animation.")
+        if not animations[drag_animation]["loop"]:
+            raise ValueError("drag_animation must use a looping animation.")
+
+    drag_anchor = None
+    if "drag_anchor" in spec:
+        if drag_animation is None:
+            raise ValueError("drag_anchor requires a drag_animation.")
+        drag_anchor = integer_pair(spec["drag_anchor"], "drag_anchor")
+        grip_x, grip_y = drag_anchor
+        if not (0 <= grip_x < width and 0 <= grip_y < height):
+            raise ValueError("drag_anchor must be inside the frame.")
+
     event_reactions = spec.get("event_reactions", {})
     if not isinstance(event_reactions, dict):
         raise ValueError("event_reactions must map app events to animation names in a JSON object.")
@@ -137,6 +153,11 @@ def pack_pet(source: Path, destination: Path) -> None:
 
     if event_reactions:
         manifest["event_reactions"] = event_reactions
+
+    if drag_animation is not None:
+        manifest["drag_animation"] = drag_animation
+    if drag_anchor is not None:
+        manifest["drag_anchor"] = drag_anchor
 
     with tempfile.TemporaryDirectory(prefix=".pet-pack-", dir=destination.parent) as temp:
         pack = Path(temp) / "pack"

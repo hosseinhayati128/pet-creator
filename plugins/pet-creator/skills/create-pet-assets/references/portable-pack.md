@@ -64,3 +64,19 @@ Add an optional top-level `event_reactions` object when a named event should pla
 ```
 
 The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
+
+## Drag and drop
+
+Set the optional `drag_animation` field to an animation from the same pack with `loop` set to `true`. The host app plays it from pickup until release. A single-frame loop works for a steady held pose.
+
+Add an optional `drag_anchor` to place the cursor's hotspot at a specific grip point during the drag. Give its integer `[x, y]` coordinates from the top-left of a held frame and align the same feature at that point in every frame of the drag loop.
+
+```json
+"drag_animation": "held",
+"drag_anchor": [90, 21],
+"event_reactions": {
+  "pet.dropped": "land"
+}
+```
+
+An app that emits `pet.dropped` can use the event mapping to play a one-shot landing once the position is saved. Keep the landing and idle feet at the same anchor. The preview includes both clips at their authored durations.

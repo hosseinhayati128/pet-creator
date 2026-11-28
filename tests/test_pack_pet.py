@@ -51,6 +51,8 @@ class PackPetTests(unittest.TestCase):
         self.assertEqual(manifest["version"], 1)
         self.assertNotIn("look_directions", manifest)
         self.assertNotIn("event_reactions", manifest)
+        self.assertNotIn("drag_animation", manifest)
+        self.assertNotIn("drag_anchor", manifest)
         self.assertEqual(manifest["frame_size"], [24, 20])
         self.assertEqual(manifest["anchor"], [12, 17])
         self.assertEqual(
@@ -153,6 +155,45 @@ class PackPetTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("event_reactions", result.stderr)
                 self.assertFalse(self.output.exists())
+
+    def test_exports_drag_loop_and_drop_reaction(self):
+        self.spec["drag_animation"] = "rest"
+        self.spec["drag_anchor"] = [12, 6]
+        self.spec["event_reactions"] = {"pet.dropped": "wave"}
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("drag_animation"), "rest")
+        self.assertEqual(manifest.get("drag_anchor"), [12, 6])
+        self.assertEqual(manifest["event_reactions"], {"pet.dropped": "wave"})
+
+    def test_rejects_invalid_drag_loop(self):
+        for index, animation in enumerate(("wave", "missing", "", None, ["rest"])):
+            with self.subTest(animation=animation):
+                self.output = self.root / f"invalid-drag-{index}"
+                self.spec["drag_animation"] = animation
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("drag_animation", result.stderr)
+                self.assertFalse(self.output.exists())
+
+    def test_rejects_invalid_drag_anchor(self):
+        self.spec["drag_animation"] = "rest"
+        for index, grip in enumerate(([-1, 6], [24, 6], [12, 20], [12], [True, 6], None)):
+            with self.subTest(grip=grip):
+                self.output = self.root / f"invalid-grip-{index}"
+                self.spec["drag_anchor"] = grip
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("drag_anchor", result.stderr)
+                self.assertFalse(self.output.exists())
+
+    def test_requires_drag_animation_for_drag_anchor(self):
+        self.spec["drag_anchor"] = [12, 6]
+        result = self.run_packer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("drag_animation", result.stderr)
+        self.assertFalse(self.output.exists())
 
     def test_rejects_blank_frame_before_writing_pack(self):
         Image.new("RGBA", (24, 20)).save(self.root / "b.png")
