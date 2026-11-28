@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pet-creator",
+  "version": "0.1.0",
+  "description": "Create, animate, and preview 2D pets for apps, games, and the desktop.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Pet Creator",
+        "shortDescription": "Create animated pet assets for any project.",
+        "category": "Design",
+        "defaultPrompt": [
+          "Create an animated pet for my app with idle and celebration animations."
+        ]
+      }
+    }
+  }
+}

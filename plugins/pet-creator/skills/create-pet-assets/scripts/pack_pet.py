@@ -1,0 +1,133 @@
+"""Pack aligned PNG frames into a sprite sheet, manifest, and motion preview."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+
+def integer_pair(value: object, label: str) -> tuple[int, int]:
+    if not isinstance(value, list) or len(value) != 2 or any(type(n) is not int for n in value):
+        raise ValueError(f"{label} must be a pair of integers.")
+    return value[0], value[1]
+
+
+def read_frame(path: Path, size: tuple[int, int]) -> Image.Image:
+    with Image.open(path) as source:
+        if source.format != "PNG" or getattr(source, "n_frames", 1) != 1:
+            raise ValueError(f"{path.name} must be a single PNG frame.")
+        if source.size != size:
+            raise ValueError(f"{path.name} has size {source.size}, expected {size}.")
+        frame = source.convert("RGBA")
+    bounds = frame.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError(f"{path.name} is fully transparent.")
+    left, top, right, bottom = bounds
+    if left == 0 or top == 0 or right == size[0] or bottom == size[1]:
+        raise ValueError(f"{path.name} touches the frame edge. Leave a transparent margin.")
+    return frame
+
+
+def make_preview(frame: Image.Image, label: str) -> Image.Image:
+    tile = Image.new("RGBA", (248, 248), "#24303D")
+    drawing = ImageDraw.Draw(tile)
+    drawing.rounded_rectangle((8, 8, 239, 219), radius=12, fill="#354559")
+    scaled = frame.copy()
+    scaled.thumbnail((208, 194), Image.Resampling.LANCZOS)
+    tile.alpha_composite(scaled, ((248 - scaled.width) // 2, 114 - scaled.height // 2))
+    drawing.text((124, 233), label[:32], anchor="mm", fill="#F4F1E9")
+    return tile.convert("RGB")
+
+
+def pack_pet(source: Path, destination: Path) -> None:
+    if destination.exists() or destination.is_symlink():
+        raise ValueError(f"Output already exists: {destination}")
+    spec = json.loads(source.read_text(encoding="utf-8-sig"))
+    if not isinstance(spec, dict):
+        raise ValueError("The source must contain a JSON object.")
+    name = spec.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Set a nonempty name.")
+    width, height = integer_pair(spec.get("frame_size"), "frame_size")
+    x, y = integer_pair(spec.get("anchor"), "anchor")
+    if not (0 <= x < width and 0 <= y < height):
+        raise ValueError("The anchor must be inside the frame.")
+
+    animations = spec.get("animations")
+    if not isinstance(animations, dict) or not animations:
+        raise ValueError("Provide at least one named animation.")
+    for label, clip in animations.items():
+        if not label.strip() or not isinstance(clip, dict):
+            raise ValueError("Each animation needs a name and a JSON object.")
+        frames, duration = clip.get("frames"), clip.get("frame_ms")
+        if not isinstance(frames, list) or not frames or not all(
+            isinstance(path, str) and path.strip() for path in frames
+        ):
+            raise ValueError(f"{label} needs a list of PNG frame paths.")
+        if type(duration) is not int or not 10 <= duration <= 60_000:
+            raise ValueError(f"{label} frame_ms must be an integer from 10 to 60000.")
+        if type(clip.get("loop")) is not bool:
+            raise ValueError(f"{label} loop must be true or false.")
+
+    columns = max(len(clip["frames"]) for clip in animations.values())
+    atlas_size = (columns * width, len(animations) * height)
+    if max(atlas_size) > 8192 or atlas_size[0] * atlas_size[1] > 16_777_216:
+        raise ValueError("The atlas exceeds 8192 pixels per side or 16 megapixels.")
+    manifest = {
+        "version": 1,
+        "name": name,
+        "sprite_sheet": "sprites.png",
+        "frame_size": [width, height],
+        "anchor": [x, y],
+        "animations": {},
+    }
+    atlas = Image.new("RGBA", atlas_size)
+    preview_frames = []
+    preview_durations = []
+    for row, (label, clip) in enumerate(animations.items()):
+        frames = []
+        duration = clip["frame_ms"]
+        for column, filename in enumerate(clip["frames"]):
+            frame = read_frame(source.parent / filename, (width, height))
+            left, top = column * width, row * height
+            atlas.paste(frame, (left, top))
+            frames.append({"x": left, "y": top, "duration_ms": duration})
+            preview_frames.append(make_preview(frame, label))
+            preview_durations.append(duration)
+        manifest["animations"][label] = {"loop": clip["loop"], "frames": frames}
+
+    with tempfile.TemporaryDirectory(prefix=".pet-pack-", dir=destination.parent) as temp:
+        pack = Path(temp) / "pack"
+        pack.mkdir()
+        atlas.save(pack / "sprites.png")
+        (pack / "pet.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        preview_frames[0].save(
+            pack / "preview.gif",
+            save_all=True,
+            append_images=preview_frames[1:],
+            duration=preview_durations,
+            loop=0,
+            disposal=2,
+            optimize=False,
+        )
+        pack.rename(destination)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Source JSON with the aligned PNG frame paths")
+    parser.add_argument("destination", type=Path, help="New output directory under an existing parent")
+    args = parser.parse_args()
+    try:
+        pack_pet(args.source, args.destination)
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        parser.exit(1, f"Pet pack error: {error}\n")
+    print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
+
+
+if __name__ == "__main__":
+    main()

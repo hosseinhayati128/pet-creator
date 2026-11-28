@@ -1,0 +1,20 @@
+{
+  "name": "pet-creator-plugins",
+  "interface": {
+    "displayName": "Pet Creator"
+  },
+  "plugins": [
+    {
+      "name": "pet-creator",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pet-creator"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

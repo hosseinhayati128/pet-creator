@@ -1,0 +1,33 @@
+---
+name: create-pet-assets
+description: Use when the user wants animated 2D pet, desktop companion, or mascot artwork for an app, game, site, or other project, including new characters, sprite-sheet adaptations, and motion previews.
+---
+
+# Create pet assets
+
+Start from the destination and the moments the character should express. Deliver animation assets and a preview of the exported motion.
+
+## Establish the target
+
+Read the app's asset loader, manifest, or sample pack if one exists. Use its filenames, cell size, frame count, order, timing, and alpha requirements. Otherwise use the [portable pet pack](references/portable-pack.md). Ask for a missing art reference when the requested character depends on it. For an open brief, choose a simple character and a small set of motions that fit the destination.
+
+For each requested animation, record its name, what makes it play, and whether it loops or plays once. For an event-driven desktop companion, start with idle motion and add only the reactions the brief calls for. Choose a stable anchor inside a transparent canvas and carry it through every frame. Judge readability at the actual display size.
+
+## Produce the frames
+
+Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.
+
+Inspect the returned image before extracting frames. Check that every requested pose exists in the expected order and that the character's features, scale, and ground contact agree. Crop and pad the approved artwork onto equal transparent canvases. Use a fixed pivot as a registration guide, with deliberate movement for gestures such as a hop. Save individual PNGs in playback order.
+
+| Observation | Correction |
+| --- | --- |
+| Character shifts during a stationary loop | Align the feet or intended pivot across the loop. |
+| Artwork fills a cell or clips at an edge | Refit the entire motion at a consistent scale with a clear margin. |
+| Expressions or markings change by accident | Regenerate affected poses using the canonical character as reference. |
+| A frame blends into part of another pose | Extract from the original art with clean crop boundaries, or regenerate with wider gutters. |
+
+## Export and review
+
+For the portable target, run `python scripts/pack_pet.py SOURCE.json NEW-OUTPUT-DIRECTORY` with the script path resolved from this skill folder. It checks cell sizes and transparency and writes `pet.json`, `sprites.png`, and `preview.gif`. For a target with its own contract, produce its required files, run its available importer or checks, and preview those exported frames at their playback cadence.
+
+Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
