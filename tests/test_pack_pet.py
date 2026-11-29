@@ -362,6 +362,29 @@ class PackPetTests(unittest.TestCase):
                 self.assertEqual(preview.info["duration"], duration)
                 self.assertEqual(preview.convert("RGB").getpixel((124, 114)), color)
 
+    def test_exports_greetings_in_click_order(self):
+        self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 300, "frames": ["a.png"]}
+        self.spec["animations"]["laugh"] = {"loop": False, "frame_ms": 150, "frames": ["b.png"]}
+        self.spec["greetings"] = ["wave", "laugh"]
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text())
+        self.assertEqual(manifest["greetings"], ["wave", "laugh"])
+        with Image.open(self.output / "greetings-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 4)
+            for i, duration in enumerate([400, 200, 400, 150]):
+                preview.seek(i)
+                self.assertEqual(preview.info["duration"], duration)
+
+    def test_rejects_invalid_greetings(self):
+        for value in (None, "wave", [], ["missing"], ["rest"], ["wave", "wave"], [False]):
+            with self.subTest(greetings=value):
+                self.spec["greetings"] = value
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("greetings", result.stderr)
+                self.assertFalse(self.output.exists())
+
     def test_exports_idle_fidget_at_its_authored_cadence(self):
         self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 310, "frames": ["a.png"]}
         self.spec["idle_sleep"] = {

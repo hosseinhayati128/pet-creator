@@ -222,6 +222,16 @@ def pack_pet(
         if wake is not None:
             idle_sleep["wake_animation"] = wake
 
+    greetings = spec.get("greetings")
+    if "greetings" in spec:
+        if not isinstance(greetings, list) or not greetings or any(
+            not isinstance(name, str) or name not in animations or animations[name]["loop"]
+            for name in greetings
+        ):
+            raise ValueError("greetings must list existing non-looping animations in click order.")
+        if len(set(greetings)) != len(greetings):
+            raise ValueError("greetings must contain distinct animations.")
+
     event_reactions = spec.get("event_reactions", {})
     if not isinstance(event_reactions, dict):
         raise ValueError("event_reactions must map app events to animation names in a JSON object.")
@@ -302,6 +312,8 @@ def pack_pet(
 
     if place_delay is not None:
         manifest["place_after_still_ms"] = place_delay
+    if greetings:
+        manifest["greetings"] = greetings
     if event_reactions:
         manifest["event_reactions"] = event_reactions
 
@@ -322,6 +334,17 @@ def pack_pet(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if greetings:
+            frames = []
+            durations = []
+            for name in greetings:
+                if animations.get("idle", {}).get("loop"):
+                    frames.append(preview_frames[clip_spans["idle"].start])
+                    durations.append(400)
+                span = clip_spans[name]
+                frames.extend(preview_frames[span])
+                durations.extend(preview_durations[span])
+            save_preview(pack / "greetings-preview.gif", frames, durations)
         if preview_event is not None:
             sequence = [event_reactions[preview_event]]
             if preview_loop is not None:

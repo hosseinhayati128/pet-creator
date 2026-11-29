@@ -37,6 +37,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `pet.json` | Version 1 manifest with the sprite sheet filename, shared size and anchor, and ordered frame coordinates and durations for each animation. |
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
+| `greetings-preview.gif` | Greetings in click order with a short idle hold before each when an idle loop exists. |
 | `fidget-preview.gif` | Pre-sleep one-shot at authored timing, framed by short idle holds when available. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
 | `drag-sway-preview.gif` | The first held frame tilting to either side of the grip when drag sway is enabled. |
@@ -80,6 +81,10 @@ Add an optional top-level `event_reactions` object when a named event should pla
 The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
 
 To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings.
+
+## Greetings
+
+Use the optional `"greetings": ["wave", "laugh"]` to cycle through reactions on successive clicks or taps. Each entry names a distinct non-looping animation. The host starts at the first entry when the pet opens, advances only on a greeting it actually plays, and wraps back to the beginning. Dragging and clicks ignored during a higher-priority animation preserve the next greeting. After each one-shot, return to the current idle or working loop. Omitting the field keeps the host's usual greeting.
 
 ## Drag and drop
 
