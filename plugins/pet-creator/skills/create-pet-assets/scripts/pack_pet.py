@@ -91,6 +91,18 @@ def pack_pet(source: Path, destination: Path) -> None:
         if not (0 <= grip_x < width and 0 <= grip_y < height):
             raise ValueError("drag_anchor must be inside the frame.")
 
+    idle_sleep = spec.get("idle_sleep")
+    if "idle_sleep" in spec:
+        if not isinstance(idle_sleep, dict):
+            raise ValueError("idle_sleep must be an object with an animation and after_ms.")
+        animation = idle_sleep.get("animation")
+        if not isinstance(animation, str) or animation not in animations or not animations[animation]["loop"]:
+            raise ValueError("idle_sleep must name an existing looping animation.")
+        delay = idle_sleep.get("after_ms")
+        if type(delay) is not int or not 1 <= delay <= 2_147_483_647:
+            raise ValueError("idle_sleep after_ms must be a positive 32-bit integer.")
+        idle_sleep = {"animation": animation, "after_ms": delay}
+
     event_reactions = spec.get("event_reactions", {})
     if not isinstance(event_reactions, dict):
         raise ValueError("event_reactions must map app events to animation names in a JSON object.")
@@ -158,6 +170,8 @@ def pack_pet(source: Path, destination: Path) -> None:
         manifest["drag_animation"] = drag_animation
     if drag_anchor is not None:
         manifest["drag_anchor"] = drag_anchor
+    if idle_sleep is not None:
+        manifest["idle_sleep"] = idle_sleep
 
     with tempfile.TemporaryDirectory(prefix=".pet-pack-", dir=destination.parent) as temp:
         pack = Path(temp) / "pack"

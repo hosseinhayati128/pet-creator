@@ -53,6 +53,7 @@ class PackPetTests(unittest.TestCase):
         self.assertNotIn("event_reactions", manifest)
         self.assertNotIn("drag_animation", manifest)
         self.assertNotIn("drag_anchor", manifest)
+        self.assertNotIn("idle_sleep", manifest)
         self.assertEqual(manifest["frame_size"], [24, 20])
         self.assertEqual(manifest["anchor"], [12, 17])
         self.assertEqual(
@@ -194,6 +195,33 @@ class PackPetTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("drag_animation", result.stderr)
         self.assertFalse(self.output.exists())
+
+    def test_exports_idle_sleep_loop_and_delay(self):
+        self.spec["idle_sleep"] = {"animation": "rest", "after_ms": 60000}
+        self.spec["drag_animation"] = "rest"
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("idle_sleep"), {"animation": "rest", "after_ms": 60000})
+        self.assertEqual(manifest["drag_animation"], "rest")
+
+    def test_rejects_invalid_idle_sleep(self):
+        cases = (
+            None,
+            {"animation": "missing", "after_ms": 60000},
+            {"animation": "wave", "after_ms": 60000},
+            {"animation": "rest", "after_ms": 0},
+            {"animation": "rest", "after_ms": True},
+            {"animation": "rest", "after_ms": 2147483648},
+        )
+        for index, sleep in enumerate(cases):
+            with self.subTest(sleep=sleep):
+                self.output = self.root / f"invalid-sleep-{index}"
+                self.spec["idle_sleep"] = sleep
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("idle_sleep", result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_rejects_blank_frame_before_writing_pack(self):
         Image.new("RGBA", (24, 20)).save(self.root / "b.png")

@@ -80,3 +80,16 @@ Add an optional `drag_anchor` to place the cursor's hotspot at a specific grip p
 ```
 
 An app that emits `pet.dropped` can use the event mapping to play a one-shot landing once the position is saved. Keep the landing and idle feet at the same anchor. The preview includes both clips at their authored durations.
+
+## Idle sleep
+
+Add an optional `idle_sleep` object to let a host play a dedicated sleep loop after a quiet period. Set `animation` to a looping animation from the same pack and `after_ms` to a positive integer up to 2,147,483,647.
+
+```json
+"idle_sleep": {
+  "animation": "sleep",
+  "after_ms": 60000
+}
+```
+
+The host tracks pet activity, animates sleep while the pet is idle, and returns to the appropriate state when a wake trigger arrives. Stopwatch for Windows uses a nearby cursor, a press, or active timer work as wake triggers. Keep the resting pose on the same anchor as the idle art. The preview includes the sleep loop at its authored frame durations.

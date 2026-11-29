@@ -19,6 +19,8 @@ For an app event that should trigger a one-shot, use the event ID the destinatio
 
 For a draggable pet, the [drag and drop format](references/portable-pack.md#drag-and-drop) lets the app show a held pose and play a landing when the pet is placed. Line up the feature the cursor grabs at the same `drag_anchor` in every held frame. Align the landing with the same anchor as idle so the pet settles at the drop point.
 
+For a pet that dozes when left alone, use the [idle sleep format](references/portable-pack.md#idle-sleep). Keep the sleeping pose anchored in place and use subtle motion that reads at the destination's display size.
+
 ## Produce the frames
 
 Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.
