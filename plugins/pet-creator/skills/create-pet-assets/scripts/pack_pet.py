@@ -206,7 +206,19 @@ def pack_pet(
         if "wake_animation" in idle_sleep:
             if not isinstance(wake, str) or wake not in animations or animations[wake]["loop"]:
                 raise ValueError("idle_sleep wake_animation must name an existing non-looping animation.")
+        fidget = idle_sleep.get("fidget")
+        if "fidget" in idle_sleep:
+            if not isinstance(fidget, dict):
+                raise ValueError("idle_sleep fidget must contain an animation and after_ms.")
+            fidget_name, start = fidget.get("animation"), fidget.get("after_ms")
+            if not isinstance(fidget_name, str) or fidget_name not in animations or animations[fidget_name]["loop"]:
+                raise ValueError("idle_sleep fidget must name an existing non-looping animation.")
+            duration = sum(animations[fidget_name]["frame_ms"])
+            if type(start) is not int or start <= 0 or start + duration > delay:
+                raise ValueError("idle_sleep fidget after_ms must be positive and allow the clip to finish before sleep.")
         idle_sleep = {"animation": animation, "after_ms": delay}
+        if fidget is not None:
+            idle_sleep["fidget"] = {"animation": fidget_name, "after_ms": start}
         if wake is not None:
             idle_sleep["wake_animation"] = wake
 
@@ -349,6 +361,23 @@ def pack_pet(
             left, top = first_frame["x"], first_frame["y"]
             frame = atlas.crop((left, top, left + width, top + height))
             save_size_preview(pack / "size-preview.png", frame, preview_sizes)
+        if idle_sleep is not None and "fidget" in idle_sleep:
+            span = clip_spans[idle_sleep["fidget"]["animation"]]
+            frames = preview_frames[span]
+            durations = preview_durations[span]
+            ends_at_sleep = idle_sleep["fidget"]["after_ms"] + sum(durations) == idle_sleep["after_ms"]
+            if animations.get("idle", {}).get("loop"):
+                idle_frame = preview_frames[clip_spans["idle"].start]
+                frames = [idle_frame, *frames]
+                durations = [400, *durations]
+                if not ends_at_sleep:
+                    frames.append(idle_frame)
+                    durations.append(400)
+            if ends_at_sleep:
+                sleep_span = clip_spans[idle_sleep["animation"]]
+                frames.extend(preview_frames[sleep_span])
+                durations.extend(preview_durations[sleep_span])
+            save_preview(pack / "fidget-preview.gif", frames, durations)
         if idle_sleep is not None and "wake_animation" in idle_sleep:
             sequence = [idle_sleep["animation"], idle_sleep["wake_animation"]]
             if "idle" not in sequence and animations.get("idle", {}).get("loop"):

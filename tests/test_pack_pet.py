@@ -362,6 +362,30 @@ class PackPetTests(unittest.TestCase):
                 self.assertEqual(preview.info["duration"], duration)
                 self.assertEqual(preview.convert("RGB").getpixel((124, 114)), color)
 
+    def test_exports_idle_fidget_at_its_authored_cadence(self):
+        self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 310, "frames": ["a.png"]}
+        self.spec["idle_sleep"] = {
+            "animation": "rest", "after_ms": 1000, "fidget": {"animation": "wave", "after_ms": 800},
+        }
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["idle_sleep"], self.spec["idle_sleep"])
+        with Image.open(self.output / "fidget-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 4)
+            for index, duration in enumerate((400, 200, 150, 150)):
+                preview.seek(index)
+                self.assertEqual(preview.info["duration"], duration)
+
+        self.output = self.root / "short-fidget"
+        self.spec["idle_sleep"]["fidget"]["after_ms"] = 300
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "fidget-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 3)
+            preview.seek(2)
+            self.assertEqual(preview.info["duration"], 400)
+
     def test_rejects_invalid_idle_sleep(self):
         cases = (
             None,
@@ -369,6 +393,11 @@ class PackPetTests(unittest.TestCase):
             {"animation": "wave", "after_ms": 60000},
             {"animation": "rest", "after_ms": 0},
             {"animation": "rest", "after_ms": True},
+            *({"animation": "rest", "after_ms": 1000, "fidget": fidget} for fidget in (
+                None, {}, {"animation": "rest", "after_ms": 50}, {"animation": "missing", "after_ms": 50},
+                {"animation": "wave", "after_ms": False}, {"animation": "wave", "after_ms": 0},
+                {"animation": "wave", "after_ms": 801},
+            )),
             {"animation": "rest", "after_ms": 2147483648},
             {"animation": "rest", "after_ms": 60000, "wake_animation": None},
             {"animation": "rest", "after_ms": 60000, "wake_animation": "missing"},

@@ -21,6 +21,8 @@ For a draggable pet, the [drag and drop format](references/portable-pack.md#drag
 
 For a pet that dozes when left alone, use the [idle sleep format](references/portable-pack.md#idle-sleep). Keep the sleeping pose anchored in place and use subtle motion that reads at the destination's display size.
 
+For a pre-sleep fidget, choose the ending first. A short gesture returns to idle. A longer bored-to-drowsy sequence can fill the interval up to sleep. Give the character a small activity, hold the heavy eyelids for several seconds, and settle into the first sleep pose. Keep the feet on the idle anchor. Set its start time in `idle_sleep.fidget` and review both transitions in `fidget-preview.gif`.
+
 For a wake-up animation, finish the one-shot close to the idle pose. Check the posture, anchor, and timing across sleep, wake, and idle in `wake-preview.gif`.
 
 For a gentler landing after a pause in a drag, author a quiet set-down and a moving-release landing. Configure [gentle placement](references/portable-pack.md#gentle-placement) and compare both reactions in `placement-preview.gif`.

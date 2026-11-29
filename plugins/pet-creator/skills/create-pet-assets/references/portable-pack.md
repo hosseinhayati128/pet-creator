@@ -37,6 +37,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `pet.json` | Version 1 manifest with the sprite sheet filename, shared size and anchor, and ordered frame coordinates and durations for each animation. |
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
+| `fidget-preview.gif` | Pre-sleep one-shot at authored timing, framed by short idle holds when available. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
 | `drag-sway-preview.gif` | The first held frame tilting to either side of the grip when drag sway is enabled. |
 | `size-preview.png` | Optional labeled comparison of the representative frame at requested display sizes. |
@@ -122,8 +123,11 @@ Set the optional `idle_sleep.wake_animation` to an animation from the same pack 
 "idle_sleep": {
   "animation": "sleep",
   "after_ms": 60000,
-  "wake_animation": "wake"
+  "wake_animation": "wake",
+  "fidget": {"animation": "curious", "after_ms": 35000}
 }
 ```
+
+The optional `fidget` names a non-looping clip. Its positive integer `after_ms` counts from the same last activity as sleep. Allow enough time for its full duration before the sleep deadline. Play it once per idle stretch. A shorter clip returns to idle without restarting the inactivity clock. When the frame durations exactly fill the remaining time, transition directly to sleep. For example, a 25,000 ms clip starting at 35,000 ms leads into sleep at 60,000 ms. The focused preview includes one cycle of the sleep pose for this ending. A nearby cursor, press, drag, timer start or event can take over immediately. If the host resumes after the sleep deadline, go straight to sleep. Older packs can omit this field.
 
 The packer writes `wake-preview.gif` with one cycle of sleep, the wake-up animation, and the `idle` loop when present. The host decides which wake triggers play it. In Stopwatch, an approaching cursor plays the wake-up animation. Clicks, drags, and timers can take over immediately.
