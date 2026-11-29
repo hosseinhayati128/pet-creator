@@ -37,6 +37,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `pet.json` | Version 1 manifest with the sprite sheet filename, shared size and anchor, and ordered frame coordinates and durations for each animation. |
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
+| `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
 
 A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_size`. Place the anchor at the pet's current position. The manifest's `loop` and `duration_ms` drive playback. GIF timing is rounded to centiseconds.
 
@@ -93,3 +94,15 @@ Add an optional `idle_sleep` object to let a host play a dedicated sleep loop af
 ```
 
 The host tracks pet activity, animates sleep while the pet is idle, and returns to the appropriate state when a wake trigger arrives. Stopwatch for Windows uses a nearby cursor, a press, or active timer work as wake triggers. Keep the resting pose on the same anchor as the idle art. The preview includes the sleep loop at its authored frame durations.
+
+Set the optional `idle_sleep.wake_animation` to an animation from the same pack with `loop` set to `false`.
+
+```json
+"idle_sleep": {
+  "animation": "sleep",
+  "after_ms": 60000,
+  "wake_animation": "wake"
+}
+```
+
+The packer writes `wake-preview.gif` with one cycle of sleep, the wake-up animation, and the `idle` loop when present. The host decides which wake triggers play it. In Stopwatch, an approaching cursor plays the wake-up animation. Clicks, drags, and timers can take over immediately.

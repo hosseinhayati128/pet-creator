@@ -204,6 +204,22 @@ class PackPetTests(unittest.TestCase):
         manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest.get("idle_sleep"), {"animation": "rest", "after_ms": 60000})
         self.assertEqual(manifest["drag_animation"], "rest")
+        self.assertFalse((self.output / "wake-preview.gif").exists())
+
+    def test_exports_wake_animation_and_transition_preview(self):
+        self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 310, "frames": ["a.png"]}
+        self.spec["idle_sleep"] = {"animation": "rest", "after_ms": 60000, "wake_animation": "wave"}
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["idle_sleep"], self.spec["idle_sleep"])
+        with Image.open(self.output / "wake-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 4)
+            expected = [(150, (255, 0, 0)), (150, (0, 128, 0)), (200, (0, 0, 255)), (310, (255, 0, 0))]
+            for index, (duration, color) in enumerate(expected):
+                preview.seek(index)
+                self.assertEqual(preview.info["duration"], duration)
+                self.assertEqual(preview.convert("RGB").getpixel((124, 114)), color)
 
     def test_rejects_invalid_idle_sleep(self):
         cases = (
@@ -213,6 +229,9 @@ class PackPetTests(unittest.TestCase):
             {"animation": "rest", "after_ms": 0},
             {"animation": "rest", "after_ms": True},
             {"animation": "rest", "after_ms": 2147483648},
+            {"animation": "rest", "after_ms": 60000, "wake_animation": None},
+            {"animation": "rest", "after_ms": 60000, "wake_animation": "missing"},
+            {"animation": "rest", "after_ms": 60000, "wake_animation": "rest"},
         )
         for index, sleep in enumerate(cases):
             with self.subTest(sleep=sleep):

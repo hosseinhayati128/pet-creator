@@ -41,6 +41,18 @@ def make_preview(frame: Image.Image, label: str) -> Image.Image:
     return tile.convert("RGB")
 
 
+def save_preview(path: Path, frames: list[Image.Image], durations: list[int]) -> None:
+    frames[0].save(
+        path,
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=0,
+        disposal=2,
+        optimize=False,
+    )
+
+
 def pack_pet(source: Path, destination: Path) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
@@ -101,7 +113,13 @@ def pack_pet(source: Path, destination: Path) -> None:
         delay = idle_sleep.get("after_ms")
         if type(delay) is not int or not 1 <= delay <= 2_147_483_647:
             raise ValueError("idle_sleep after_ms must be a positive 32-bit integer.")
+        wake = idle_sleep.get("wake_animation")
+        if "wake_animation" in idle_sleep:
+            if not isinstance(wake, str) or wake not in animations or animations[wake]["loop"]:
+                raise ValueError("idle_sleep wake_animation must name an existing non-looping animation.")
         idle_sleep = {"animation": animation, "after_ms": delay}
+        if wake is not None:
+            idle_sleep["wake_animation"] = wake
 
     event_reactions = spec.get("event_reactions", {})
     if not isinstance(event_reactions, dict):
@@ -139,8 +157,10 @@ def pack_pet(source: Path, destination: Path) -> None:
     atlas = Image.new("RGBA", atlas_size)
     preview_frames = []
     preview_durations = []
+    clip_spans = {}
     for row, (label, clip) in enumerate(animations.items()):
         frames = []
+        preview_start = len(preview_frames)
         for column, (filename, duration) in enumerate(zip(clip["frames"], clip["frame_ms"], strict=True)):
             frame = read_frame(source.parent / filename, (width, height))
             left, top = column * width, row * height
@@ -149,6 +169,7 @@ def pack_pet(source: Path, destination: Path) -> None:
             preview_frames.append(make_preview(frame, label))
             preview_durations.append(duration)
         manifest["animations"][label] = {"loop": clip["loop"], "frames": frames}
+        clip_spans[label] = slice(preview_start, len(preview_frames))
 
     if look_directions:
         poses = []
@@ -180,15 +201,18 @@ def pack_pet(source: Path, destination: Path) -> None:
         (pack / "pet.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-        preview_frames[0].save(
-            pack / "preview.gif",
-            save_all=True,
-            append_images=preview_frames[1:],
-            duration=preview_durations,
-            loop=0,
-            disposal=2,
-            optimize=False,
-        )
+        save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if idle_sleep is not None and "wake_animation" in idle_sleep:
+            sequence = [idle_sleep["animation"], idle_sleep["wake_animation"]]
+            if "idle" not in sequence and animations.get("idle", {}).get("loop"):
+                sequence.append("idle")
+            wake_frames = []
+            wake_durations = []
+            for label in sequence:
+                span = clip_spans[label]
+                wake_frames.extend(preview_frames[span])
+                wake_durations.extend(preview_durations[span])
+            save_preview(pack / "wake-preview.gif", wake_frames, wake_durations)
         pack.rename(destination)
 
 
