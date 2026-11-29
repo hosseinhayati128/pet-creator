@@ -74,6 +74,7 @@ Add an optional top-level `event_reactions` object when a named event should pla
 ```json
 "event_reactions": {
   "countdown.near_end": "heads_up",
+  "todo.created": "eager_step",
   "tools.opened_above": "glance_up",
   "tools.opened_below": "glance_down",
   "task.done": "celebrate"
@@ -83,6 +84,8 @@ Add an optional top-level `event_reactions` object when a named event should pla
 The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
 
 To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings.
+
+Emit `todo.created` once after the new task is saved locally. Opening or canceling the editor, editing an existing task, and later sync retries should leave the current animation alone. For an eager step, turn the eyes toward the goal, then draw three distinct silhouettes: crouched push-off, grinning raised-foot stride, and arms-out landing. Check the middle poses side by side at desktop size, and return to the standing anchor. Resume the current idle or working loop afterward.
 
 For a pet toolbar, select the event from the final on-screen placement once per opening. Play it while the pet is idle. Keep each gaze brief (roughly half a second), then return to idle or cursor tracking. Timer and direct pet interactions take priority. Both mappings are optional.
 

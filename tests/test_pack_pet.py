@@ -226,6 +226,15 @@ class PackPetTests(unittest.TestCase):
                         times.append(preview.info["duration"])
                     self.assertEqual(times, durations)
 
+    def test_previews_new_todo_acknowledgment(self):
+        self.spec["event_reactions"] = {"todo.created": "wave"}
+        result = self.run_packer("--preview-event", "todo.created", "--preview-loop", "rest")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["event_reactions"]["todo.created"], "wave")
+        with Image.open(self.output / "event-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 5)
+
     def test_previews_directional_toolbar_events(self):
         self.spec["event_reactions"] = {"tools.opened_above": "wave", "tools.opened_below": "wave"}
         for event in self.spec["event_reactions"]:

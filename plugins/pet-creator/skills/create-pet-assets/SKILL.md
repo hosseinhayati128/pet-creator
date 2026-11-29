@@ -17,6 +17,8 @@ For a pet that looks toward a cursor or target, prepare directional poses using 
 
 For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
 
+For a new todo saved locally, map `todo.created` to a short reaction that shows how this particular character feels about a new goal. Preview it with `--preview-event todo.created --preview-loop idle`. Keep the larger celebration for completing the task.
+
 For a hover toolbar, author two brief glances using the same idle anchor. Map `tools.opened_above` and `tools.opened_below` to the matching one-shots. Preview each from idle with `--preview-event` and `--preview-loop idle`.
 
 For alternate click greetings, use an ordered list of one-shot animations in [greetings](references/portable-pack.md#greetings). Make the reactions distinguishable at desktop size and review them in click order in `greetings-preview.gif`.
