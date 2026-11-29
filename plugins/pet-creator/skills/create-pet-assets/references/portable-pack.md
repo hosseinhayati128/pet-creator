@@ -97,6 +97,10 @@ An app that emits `pet.dropped` can use the event mapping to play a one-shot lan
 
 The optional `drag_sway_degrees` field sets the maximum tilt in either direction. Supply a number greater than 0 and at most 45, plus a `drag_anchor`. During a horizontal drag, rotate the held sprite about that grip so the lower body trails the motion. Ease back to upright when movement stops and clear the rotation on release or interruption. Check the first pose in `drag-sway-preview.gif` and leave enough transparent margin for every held frame at both extremes.
 
+### Gentle placement
+
+Set the optional `place_after_still_ms` to a positive integer in milliseconds (up to 2,147,483,647). Map both `pet.placed` and `pet.dropped` to one-shot animations in `event_reactions`. For example, Stopwatch uses 400 ms. When a moved pet is released, the host measures time since its last movement and plays the gentle clip if the threshold has elapsed. Moving again resets the delay. Keep both landings aligned with the idle pose. The packer writes `placement-preview.gif` showing the gentle landing first and the moving release second.
+
 ## Idle sleep
 
 Add an optional `idle_sleep` object to let a host play a dedicated sleep loop after a quiet period. Set `animation` to a looping animation from the same pack and `after_ms` to a positive integer up to 2,147,483,647.

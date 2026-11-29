@@ -218,6 +218,13 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
         if animations[animation]["loop"]:
             raise ValueError(f"event_reactions entry {event!r} must use a non-looping animation.")
 
+    place_delay = spec.get("place_after_still_ms")
+    if "place_after_still_ms" in spec:
+        if type(place_delay) is not int or not 1 <= place_delay <= 2_147_483_647:
+            raise ValueError("place_after_still_ms must be a positive 32-bit integer.")
+        if not all(event in event_reactions for event in ("pet.placed", "pet.dropped")):
+            raise ValueError("place_after_still_ms requires both pet.placed and pet.dropped reactions.")
+
     look_directions = spec.get("look_directions", [])
     if (
         not isinstance(look_directions, list)
@@ -270,6 +277,8 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
             preview_durations.append(180)
         manifest["look_directions"] = poses
 
+    if place_delay is not None:
+        manifest["place_after_still_ms"] = place_delay
     if event_reactions:
         manifest["event_reactions"] = event_reactions
 
@@ -295,6 +304,20 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
             left, top = first["x"], first["y"]
             held = atlas.crop((left, top, left + width, top + height))
             save_drag_sway_preview(pack / "drag-sway-preview.gif", held, drag_anchor, sway)
+        if place_delay is not None:
+            frames = []
+            durations = []
+            for event in ("pet.placed", "pet.dropped"):
+                landing = clip_spans[event_reactions[event]]
+                if drag_animation is not None:
+                    held = clip_spans[drag_animation].start
+                    frames.append(preview_frames[held])
+                    durations.append(450)
+                frames.extend(preview_frames[landing])
+                durations.extend(preview_durations[landing])
+                frames.append(preview_frames[landing.stop - 1])
+                durations.append(400)
+            save_preview(pack / "placement-preview.gif", frames, durations)
         if preview_sizes:
             label = "idle" if "idle" in animations else next(
                 (label for label, clip in animations.items() if clip["loop"]),

@@ -262,6 +262,25 @@ class PackPetTests(unittest.TestCase):
                 self.assertIn("drag_sway_degrees", result.stderr)
                 self.assertFalse(self.output.exists())
 
+    def test_exports_gentle_placement_and_comparison_preview(self):
+        self.spec["animations"]["land"] = {"loop": False, "frames": ["a.png"], "frame_ms": 90}
+        self.spec.update(place_after_still_ms=400, event_reactions={"pet.placed": "wave", "pet.dropped": "land"})
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["place_after_still_ms"], 400)
+        with Image.open(self.output / "placement-preview.gif") as preview:
+            self.assertGreaterEqual(preview.n_frames, 2)
+
+    def test_gentle_placement_requires_both_reactions_and_a_positive_delay(self):
+        for delay, events in [(0, {}), (True, {}), (400, {"pet.placed": "wave"}), (400, {"pet.dropped": "wave"})]:
+            with self.subTest(delay=delay, events=events):
+                self.spec.update(place_after_still_ms=delay, event_reactions=events)
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("place_after_still_ms", result.stderr)
+                self.assertFalse(self.output.exists())
+
     def test_rejects_invalid_drag_loop(self):
         for index, animation in enumerate(("wave", "missing", "", None, ["rest"])):
             with self.subTest(animation=animation):
