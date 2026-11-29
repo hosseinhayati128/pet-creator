@@ -226,6 +226,15 @@ class PackPetTests(unittest.TestCase):
                         times.append(preview.info["duration"])
                     self.assertEqual(times, durations)
 
+    def test_previews_directional_toolbar_events(self):
+        self.spec["event_reactions"] = {"tools.opened_above": "wave", "tools.opened_below": "wave"}
+        for event in self.spec["event_reactions"]:
+            with self.subTest(event=event):
+                self.output = self.root / event
+                result = self.run_packer("--preview-event", event, "--preview-loop", "rest")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue((self.output / "event-preview.gif").is_file())
+
     def test_rejects_unmapped_event_or_invalid_preview_loop(self):
         self.spec["event_reactions"] = {"timer.lap": "wave"}
         for options in [

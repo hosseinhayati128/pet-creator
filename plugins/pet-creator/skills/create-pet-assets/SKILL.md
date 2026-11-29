@@ -17,6 +17,8 @@ For a pet that looks toward a cursor or target, prepare directional poses using 
 
 For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
 
+For a hover toolbar, author two brief glances using the same idle anchor. Map `tools.opened_above` and `tools.opened_below` to the matching one-shots. Preview each from idle with `--preview-event` and `--preview-loop idle`.
+
 For alternate click greetings, use an ordered list of one-shot animations in [greetings](references/portable-pack.md#greetings). Make the reactions distinguishable at desktop size and review them in click order in `greetings-preview.gif`.
 
 For a draggable pet, the [drag and drop format](references/portable-pack.md#drag-and-drop) lets the app show a held pose and play a landing when the pet is placed. Line up the feature the cursor grabs at the same `drag_anchor` in every held frame. Align the landing with the same anchor as idle so the pet settles at the drop point. If the pet should dangle when carried, set `drag_sway_degrees` and check that the grip stays fixed and the silhouette fits throughout the tilt.
