@@ -38,10 +38,21 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
+| `size-preview.png` | Optional labeled comparison of the representative frame at requested display sizes. |
 
 A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_size`. Place the anchor at the pet's current position. The manifest's `loop` and `duration_ms` drive playback. GIF timing is rounded to centiseconds.
 
 The default pack supports frame durations of 10 through 60,000 milliseconds and atlases of up to 8,192 pixels on a side and 16,777,216 pixels in total.
+
+## Preview display sizes
+
+Add `--preview-sizes` to compare the same frame at several physical display sizes.
+
+```sh
+python scripts/pack_pet.py path/to/source.json path/to/pet-pack --preview-sizes 96 192
+```
+
+Supply up to six sizes from 1 to 1,024 pixels. Each number sets the longest side of the entire frame, including transparent margins. The preview uses the first frame of `idle` when available. The fallback is the first authored loop or, for one-shot-only packs, the first animation. Each sample shows the frame dimensions and uses a checkerboard to make transparency visible. The packer uses Lanczos for reduction and nearest-neighbor for enlargement.
 
 ## Look directions
 

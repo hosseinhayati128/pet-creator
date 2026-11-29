@@ -35,10 +35,10 @@ class PackPetTests(unittest.TestCase):
             ImageDraw.Draw(image).rectangle((6, 4, 17, 16), fill=color)
             image.save(self.root / filename)
 
-    def run_packer(self):
+    def run_packer(self, *options):
         self.source.write_text(json.dumps(self.spec), encoding="utf-8")
         return subprocess.run(
-            [sys.executable, str(PACKER), str(self.source), str(self.output)],
+            [sys.executable, str(PACKER), str(self.source), str(self.output), *options],
             capture_output=True,
             text=True,
             check=False,
@@ -70,6 +70,73 @@ class PackPetTests(unittest.TestCase):
             self.assertEqual(preview.n_frames, 3)
             preview.seek(2)
             self.assertEqual(preview.info["duration"], 200)
+        self.assertFalse((self.output / "size-preview.png").exists())
+
+    def test_exports_size_preview_from_first_idle_frame(self):
+        self.spec["animations"]["idle"] = {
+            "loop": True, "frame_ms": 120, "frames": ["c.png", "b.png"]
+        }
+        baseline = self.output
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.output = self.root / "pack-with-sizes"
+        result = self.run_packer("--preview-sizes", "12", "24", "48")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for filename in ("pet.json", "sprites.png", "preview.gif"):
+            self.assertEqual(
+                (self.output / filename).read_bytes(), (baseline / filename).read_bytes()
+            )
+
+        with Image.open(self.output / "size-preview.png") as preview:
+            self.assertEqual(preview.format, "PNG")
+            background = preview.getpixel((0, 0))
+            samples = ((54, 27, 12, 10), (156, 22, 24, 20), (252, 12, 48, 40))
+            for left, top, width, height in samples:
+                with self.subTest(size=(width, height)):
+                    self.assertEqual(preview.getpixel((left - 1, top)), background)
+                    self.assertEqual(preview.getpixel((left, top - 1)), background)
+                    self.assertNotEqual(preview.getpixel((left, top)), background)
+                    self.assertNotEqual(preview.getpixel((left + width - 1, top + height - 1)), background)
+                    self.assertEqual(preview.getpixel((left + width, top + height - 1)), background)
+                    self.assertEqual(preview.getpixel((left, top + height)), background)
+                    color = preview.getpixel((left + width // 2, top + height // 2))
+                    self.assertGreater(color[2], 240)
+                    self.assertLess(max(color[:2]), 10)
+
+            # Downsampling blends the edge onto the matte. Upscaling retains the sharp source boundary.
+            self.assertLess(preview.getpixel((56, 27))[2], preview.getpixel((56, 32))[2])
+            self.assertNotEqual(preview.getpixel((56, 32)), (0, 0, 255))
+            self.assertEqual(preview.getpixel((263, 32)), preview.getpixel((263, 12)))
+            self.assertEqual(preview.getpixel((264, 32)), (0, 0, 255))
+
+    def test_size_preview_prefers_first_loop_then_first_animation(self):
+        animations = self.spec["animations"]
+        for loops, expected in ((True, (255, 0, 0)), (False, (0, 0, 255))):
+            with self.subTest(loops=loops):
+                self.spec["animations"] = {
+                    "wave": animations["wave"], "rest": {**animations["rest"], "loop": loops}
+                }
+                self.output = self.root / f"pack-loop-{loops}"
+                result = self.run_packer("--preview-sizes", "24")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with Image.open(self.output / "size-preview.png") as preview:
+                    self.assertEqual(preview.getpixel((60, 22)), expected)
+
+    def test_rejects_invalid_preview_sizes_before_writing_pack(self):
+        cases = (
+            ((), "expected at least one argument"),
+            (("abc",), "invalid int value"),
+            (("0",), "from 1 to 1024"),
+            (("-1",), "from 1 to 1024"),
+            (("1025",), "from 1 to 1024"),
+            (("96",) * 7, "up to 6"),
+        )
+        for sizes, message in cases:
+            with self.subTest(sizes=sizes):
+                result = self.run_packer("--preview-sizes", *sizes)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_exports_per_frame_durations_in_manifest_and_preview(self):
         self.spec["animations"]["rest"]["frame_ms"] = [2500, 70]

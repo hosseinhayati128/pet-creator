@@ -27,6 +27,8 @@ For a wake-up animation, finish the one-shot close to the idle pose. Check the p
 
 Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.
 
+For a scalable pet, use original high-detail art and author the frame canvas at or above the largest intended physical display size, including DPI scaling. Keep the shared `anchor` and any `drag_anchor` in the authored frame's pixel coordinates.
+
 Inspect the returned image before extracting frames. Check that every requested pose exists in the expected order and that the character's features, scale, and ground contact agree. Crop and pad the approved artwork onto equal transparent canvases. Use a fixed pivot as a registration guide, with deliberate movement for gestures such as a hop. Save individual PNGs in playback order.
 
 | Observation | Correction |
@@ -41,3 +43,5 @@ Inspect the returned image before extracting frames. Check that every requested 
 For the portable target, run `python scripts/pack_pet.py SOURCE.json NEW-OUTPUT-DIRECTORY` with the script path resolved from this skill folder. It checks cell sizes and transparency and writes `pet.json`, `sprites.png`, and `preview.gif`. For a target with its own contract, produce its required files, run its available importer or checks, and preview those exported frames at their playback cadence.
 
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
+
+For a scalable portable pack, use the optional [size preview](references/portable-pack.md#preview-display-sizes) to check readability at representative physical display sizes.

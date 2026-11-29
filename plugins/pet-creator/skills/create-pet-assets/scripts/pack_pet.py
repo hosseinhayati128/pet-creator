@@ -3,9 +3,15 @@
 import argparse
 import json
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+
+# These limits keep the comparison under seven megapixels, including labels and gaps.
+MAX_PREVIEW_SIZES = 6
+MAX_PREVIEW_SIDE = 1024
 
 
 def integer_pair(value: object, label: str) -> tuple[int, int]:
@@ -53,9 +59,68 @@ def save_preview(path: Path, frames: list[Image.Image], durations: list[int]) ->
     )
 
 
-def pack_pet(source: Path, destination: Path) -> None:
+def save_size_preview(path: Path, frame: Image.Image, sizes: Sequence[int]) -> None:
+    longest_side = max(frame.size)
+    dimensions = [
+        (
+            max(1, round(frame.width * size / longest_side)),
+            max(1, round(frame.height * size / longest_side)),
+        )
+        for size in sizes
+    ]
+    gap = 12
+    label_height = 24
+    check_size = 8
+    tile_widths = [max(96, width) for width, _ in dimensions]
+    display_height = max(height for _, height in dimensions)
+    sheet_width = sum(tile_widths) + gap * (len(tile_widths) + 1)
+    sheet_height = display_height + label_height + gap * 2
+    sheet = Image.new("RGBA", (sheet_width, sheet_height), "#24303D")
+    drawing = ImageDraw.Draw(sheet)
+    tile_x = gap
+    for (width, height), tile_width in zip(dimensions, tile_widths, strict=True):
+        left = tile_x + (tile_width - width) // 2
+        top = gap + (display_height - height) // 2
+        right, bottom = left + width, top + height
+        drawing.rectangle((left, top, right - 1, bottom - 1), fill="#435263")
+        for row, y in enumerate(range(top, bottom, check_size)):
+            offset = 0 if row % 2 else check_size
+            for x in range(left + offset, right, check_size * 2):
+                drawing.rectangle(
+                    (x, y, min(x + check_size, right) - 1, min(y + check_size, bottom) - 1),
+                    fill="#526479",
+                )
+
+        scaled = frame
+        if (width, height) != frame.size:
+            resample = (
+                Image.Resampling.LANCZOS
+                if max(width, height) < longest_side
+                else Image.Resampling.NEAREST
+            )
+            scaled = frame.resize((width, height), resample)
+        sheet.alpha_composite(scaled, (left, top))
+        drawing.text(
+            (tile_x + tile_width // 2, gap + display_height + label_height // 2),
+            f"{width} x {height} px",
+            anchor="mm",
+            fill="#F4F1E9",
+            font_size=14,
+        )
+        tile_x += tile_width + gap
+    sheet.convert("RGB").save(path)
+
+
+def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ()) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
+    if len(preview_sizes) > MAX_PREVIEW_SIZES or any(
+        type(size) is not int or not 1 <= size <= MAX_PREVIEW_SIDE for size in preview_sizes
+    ):
+        raise ValueError(
+            f"--preview-sizes accepts up to {MAX_PREVIEW_SIZES} integer sizes "
+            f"from 1 to {MAX_PREVIEW_SIDE} pixels."
+        )
     spec = json.loads(source.read_text(encoding="utf-8-sig"))
     if not isinstance(spec, dict):
         raise ValueError("The source must contain a JSON object.")
@@ -202,6 +267,15 @@ def pack_pet(source: Path, destination: Path) -> None:
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if preview_sizes:
+            label = "idle" if "idle" in animations else next(
+                (label for label, clip in animations.items() if clip["loop"]),
+                next(iter(animations)),
+            )
+            first_frame = manifest["animations"][label]["frames"][0]
+            left, top = first_frame["x"], first_frame["y"]
+            frame = atlas.crop((left, top, left + width, top + height))
+            save_size_preview(pack / "size-preview.png", frame, preview_sizes)
         if idle_sleep is not None and "wake_animation" in idle_sleep:
             sequence = [idle_sleep["animation"], idle_sleep["wake_animation"]]
             if "idle" not in sequence and animations.get("idle", {}).get("loop"):
@@ -220,12 +294,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Source JSON with the aligned PNG frame paths")
     parser.add_argument("destination", type=Path, help="New output directory under an existing parent")
+    parser.add_argument(
+        "--preview-sizes", type=int, nargs="+", default=(), metavar="PX",
+        help=(
+            f"Write size-preview.png for up to {MAX_PREVIEW_SIZES} longest sides "
+            f"from 1 to {MAX_PREVIEW_SIDE} pixels"
+        ),
+    )
     args = parser.parse_args()
     try:
-        pack_pet(args.source, args.destination)
+        pack_pet(args.source, args.destination, args.preview_sizes)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         parser.exit(1, f"Pet pack error: {error}\n")
     print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
+    if args.preview_sizes:
+        print(f"Exported size-preview.png to {args.destination}")
 
 
 if __name__ == "__main__":
