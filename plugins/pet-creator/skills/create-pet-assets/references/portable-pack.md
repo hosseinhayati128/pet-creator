@@ -38,6 +38,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
+| `drag-sway-preview.gif` | The first held frame tilting to either side of the grip when drag sway is enabled. |
 | `size-preview.png` | Optional labeled comparison of the representative frame at requested display sizes. |
 
 A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_size`. Place the anchor at the pet's current position. The manifest's `loop` and `duration_ms` drive playback. GIF timing is rounded to centiseconds.
@@ -86,12 +87,15 @@ Add an optional `drag_anchor` to place the cursor's hotspot at a specific grip p
 ```json
 "drag_animation": "held",
 "drag_anchor": [90, 21],
+"drag_sway_degrees": 4,
 "event_reactions": {
   "pet.dropped": "land"
 }
 ```
 
 An app that emits `pet.dropped` can use the event mapping to play a one-shot landing once the position is saved. Keep the landing and idle feet at the same anchor. The preview includes both clips at their authored durations.
+
+The optional `drag_sway_degrees` field sets the maximum tilt in either direction. Supply a number greater than 0 and at most 45, plus a `drag_anchor`. During a horizontal drag, rotate the held sprite about that grip so the lower body trails the motion. Ease back to upright when movement stops and clear the rotation on release or interruption. Check the first pose in `drag-sway-preview.gif` and leave enough transparent margin for every held frame at both extremes.
 
 ## Idle sleep
 

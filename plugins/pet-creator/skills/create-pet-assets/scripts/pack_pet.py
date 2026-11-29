@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -111,6 +112,19 @@ def save_size_preview(path: Path, frame: Image.Image, sizes: Sequence[int]) -> N
     sheet.convert("RGB").save(path)
 
 
+def save_drag_sway_preview(path: Path, frame: Image.Image, grip: tuple[int, int], degrees: float) -> None:
+    width, height = frame.size
+    frame.thumbnail((208, 194), Image.Resampling.LANCZOS)
+    pivot = (grip[0] * frame.width / width, grip[1] * frame.height / height)
+    samples = 24
+    poses = []
+    for index in range(samples):
+        angle = degrees * math.sin(2 * math.pi * index / samples)
+        tilted = frame.rotate(-angle, resample=Image.Resampling.BICUBIC, center=pivot)
+        poses.append(make_preview(tilted, "Drag sway"))
+    save_preview(path, poses, [50] * samples)
+
+
 def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ()) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
@@ -167,6 +181,13 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
         grip_x, grip_y = drag_anchor
         if not (0 <= grip_x < width and 0 <= grip_y < height):
             raise ValueError("drag_anchor must be inside the frame.")
+
+    sway = spec.get("drag_sway_degrees")
+    if "drag_sway_degrees" in spec:
+        if drag_anchor is None:
+            raise ValueError("drag_sway_degrees requires a drag_anchor on the held animation.")
+        if type(sway) not in (int, float) or not 0 < sway <= 45:
+            raise ValueError("drag_sway_degrees must be a number greater than 0 and at most 45.")
 
     idle_sleep = spec.get("idle_sleep")
     if "idle_sleep" in spec:
@@ -256,6 +277,8 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
         manifest["drag_animation"] = drag_animation
     if drag_anchor is not None:
         manifest["drag_anchor"] = drag_anchor
+    if sway is not None:
+        manifest["drag_sway_degrees"] = sway
     if idle_sleep is not None:
         manifest["idle_sleep"] = idle_sleep
 
@@ -267,6 +290,11 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if sway is not None:
+            first = manifest["animations"][drag_animation]["frames"][0]
+            left, top = first["x"], first["y"]
+            held = atlas.crop((left, top, left + width, top + height))
+            save_drag_sway_preview(pack / "drag-sway-preview.gif", held, drag_anchor, sway)
         if preview_sizes:
             label = "idle" if "idle" in animations else next(
                 (label for label, clip in animations.items() if clip["loop"]),

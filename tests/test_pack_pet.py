@@ -53,6 +53,8 @@ class PackPetTests(unittest.TestCase):
         self.assertNotIn("event_reactions", manifest)
         self.assertNotIn("drag_animation", manifest)
         self.assertNotIn("drag_anchor", manifest)
+        self.assertNotIn("drag_sway_degrees", manifest)
+        self.assertFalse((self.output / "drag-sway-preview.gif").exists())
         self.assertNotIn("idle_sleep", manifest)
         self.assertEqual(manifest["frame_size"], [24, 20])
         self.assertEqual(manifest["anchor"], [12, 17])
@@ -234,6 +236,31 @@ class PackPetTests(unittest.TestCase):
         self.assertEqual(manifest.get("drag_animation"), "rest")
         self.assertEqual(manifest.get("drag_anchor"), [12, 6])
         self.assertEqual(manifest["event_reactions"], {"pet.dropped": "wave"})
+
+    def test_previews_drag_sway_around_the_authored_grip(self):
+        self.spec.update(drag_animation="rest", drag_anchor=[12, 6], drag_sway_degrees=12.5)
+        result = self.run_packer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["drag_sway_degrees"], 12.5)
+        with Image.open(self.output / "drag-sway-preview.gif") as preview:
+            self.assertGreater(preview.n_frames, 2)
+            self.assertEqual(preview.info["loop"], 0)
+
+    def test_rejects_sway_without_a_grip_or_valid_angle(self):
+        self.spec["drag_animation"] = "rest"
+        self.spec["drag_sway_degrees"] = 4
+        result = self.run_packer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("drag_anchor", result.stderr)
+        self.spec["drag_anchor"] = [12, 6]
+        for value in (0, -1, 46, True, "4", None):
+            with self.subTest(value=value):
+                self.spec["drag_sway_degrees"] = value
+                result = self.run_packer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("drag_sway_degrees", result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_rejects_invalid_drag_loop(self):
         for index, animation in enumerate(("wave", "missing", "", None, ["rest"])):

@@ -17,7 +17,7 @@ For a pet that looks toward a cursor or target, prepare directional poses using 
 
 For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions).
 
-For a draggable pet, the [drag and drop format](references/portable-pack.md#drag-and-drop) lets the app show a held pose and play a landing when the pet is placed. Line up the feature the cursor grabs at the same `drag_anchor` in every held frame. Align the landing with the same anchor as idle so the pet settles at the drop point.
+For a draggable pet, the [drag and drop format](references/portable-pack.md#drag-and-drop) lets the app show a held pose and play a landing when the pet is placed. Line up the feature the cursor grabs at the same `drag_anchor` in every held frame. Align the landing with the same anchor as idle so the pet settles at the drop point. If the pet should dangle when carried, set `drag_sway_degrees` and check that the grip stays fixed and the silhouette fits throughout the tilt.
 
 For a pet that dozes when left alone, use the [idle sleep format](references/portable-pack.md#idle-sleep). Keep the sleeping pose anchored in place and use subtle motion that reads at the destination's display size.
 
