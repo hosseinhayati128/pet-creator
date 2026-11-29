@@ -125,7 +125,10 @@ def save_drag_sway_preview(path: Path, frame: Image.Image, grip: tuple[int, int]
     save_preview(path, poses, [50] * samples)
 
 
-def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ()) -> None:
+def pack_pet(
+    source: Path, destination: Path, preview_sizes: Sequence[int] = (),
+    *, preview_event: str | None = None, preview_loop: str | None = None,
+) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
     if len(preview_sizes) > MAX_PREVIEW_SIZES or any(
@@ -218,6 +221,14 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
         if animations[animation]["loop"]:
             raise ValueError(f"event_reactions entry {event!r} must use a non-looping animation.")
 
+    if preview_event is not None and preview_event not in event_reactions:
+        raise ValueError("--preview-event must name a mapped event in event_reactions.")
+    if preview_loop is not None:
+        if preview_event is None:
+            raise ValueError("--preview-loop requires --preview-event.")
+        if preview_loop not in animations or not animations[preview_loop]["loop"]:
+            raise ValueError("--preview-loop must name an existing looping animation.")
+
     place_delay = spec.get("place_after_still_ms")
     if "place_after_still_ms" in spec:
         if type(place_delay) is not int or not 1 <= place_delay <= 2_147_483_647:
@@ -299,6 +310,17 @@ def pack_pet(source: Path, destination: Path, preview_sizes: Sequence[int] = ())
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if preview_event is not None:
+            sequence = [event_reactions[preview_event]]
+            if preview_loop is not None:
+                sequence = [preview_loop, *sequence, preview_loop]
+            frames = []
+            durations = []
+            for label in sequence:
+                span = clip_spans[label]
+                frames.extend(preview_frames[span])
+                durations.extend(preview_durations[span])
+            save_preview(pack / "event-preview.gif", frames, durations)
         if sway is not None:
             first = manifest["animations"][drag_animation]["frames"][0]
             left, top = first["x"], first["y"]
@@ -352,12 +374,17 @@ def main() -> None:
             f"from 1 to {MAX_PREVIEW_SIDE} pixels"
         ),
     )
+    parser.add_argument("--preview-event", metavar="EVENT", help="Write event-preview.gif for a mapped event")
+    parser.add_argument("--preview-loop", metavar="LOOP", help="Play one cycle of this loop before and after the event")
     args = parser.parse_args()
     try:
-        pack_pet(args.source, args.destination, args.preview_sizes)
+        pack_pet(args.source, args.destination, args.preview_sizes,
+                 preview_event=args.preview_event, preview_loop=args.preview_loop)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         parser.exit(1, f"Pet pack error: {error}\n")
     print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
+    if args.preview_event is not None:
+        print(f"Exported event-preview.gif to {args.destination}")
     if args.preview_sizes:
         print(f"Exported size-preview.png to {args.destination}")
 

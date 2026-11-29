@@ -15,7 +15,7 @@ For each requested animation, record its name, what makes it play, and whether i
 
 For a pet that looks toward a cursor or target, prepare directional poses using the anchor from its idle pose. Review up, right, down, and left first, then the intermediate poses. The [portable pack's look direction format](references/portable-pack.md#look-directions) defines playback order and angle labels.
 
-For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions).
+For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
 
 For a draggable pet, the [drag and drop format](references/portable-pack.md#drag-and-drop) lets the app show a held pose and play a landing when the pet is placed. Line up the feature the cursor grabs at the same `drag_anchor` in every held frame. Align the landing with the same anchor as idle so the pet settles at the drop point. If the pet should dangle when carried, set `drag_sway_degrees` and check that the grip stays fixed and the silhouette fits throughout the tilt.
 

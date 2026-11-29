@@ -78,6 +78,8 @@ Add an optional top-level `event_reactions` object when a named event should pla
 
 The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
 
+To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings.
+
 ## Drag and drop
 
 Set the optional `drag_animation` field to an animation from the same pack with `loop` set to `true`. The host app plays it from pickup until release. A single-frame loop works for a steady held pose.

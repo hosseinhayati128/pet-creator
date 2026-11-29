@@ -209,6 +209,34 @@ class PackPetTests(unittest.TestCase):
         self.assertEqual(manifest["event_reactions"], self.spec["event_reactions"])
         self.assertEqual(len(manifest["look_directions"]), 4)
 
+    def test_previews_event_with_optional_surrounding_loop(self):
+        self.spec["event_reactions"] = {"timer.lap": "wave"}
+        for options, durations in [
+            ([], [200]),
+            (["--preview-loop", "rest"], [150, 150, 200, 150, 150]),
+        ]:
+            with self.subTest(options=options):
+                self.output = self.root / f"pack-{len(options)}"
+                result = self.run_packer("--preview-event", "timer.lap", *options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with Image.open(self.output / "event-preview.gif") as preview:
+                    times = []
+                    for index in range(preview.n_frames):
+                        preview.seek(index)
+                        times.append(preview.info["duration"])
+                    self.assertEqual(times, durations)
+
+    def test_rejects_unmapped_event_or_invalid_preview_loop(self):
+        self.spec["event_reactions"] = {"timer.lap": "wave"}
+        for options in [
+            ["--preview-event", "unknown"], ["--preview-loop", "rest"],
+            ["--preview-event", "timer.lap", "--preview-loop", "wave"],
+        ]:
+            with self.subTest(options=options):
+                result = self.run_packer(*options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.output.exists())
+
     def test_rejects_invalid_app_event_reactions(self):
         invalid_mappings = (
             ["wave"],
