@@ -62,6 +62,8 @@ For the portable target, run `python scripts/pack_pet.py SOURCE.json NEW-OUTPUT-
 
 For a hop or jump, compare frames in their exported cells at the intended display size. Follow the same foot or base landmark from rest through crouch, takeoff, apex, and landing. Keep the ground reference and artwork scale fixed. Check that the feet visibly clear the ground and settle at the resting height. On transparent art with no shadow or trailing effects, the bottom visible pixel in each frame can help measure lift. With effects, inspect the feet directly. Play the incoming loop, the jump once, and the destination's next loop at their authored timings.
 
+For reactions that could be mistaken for another action, add `--unlabeled-event-preview` to a `--preview-event` run. Show `event-preview-unlabeled.gif` before naming the clip. Ask which action the viewer saw and which movement suggested it. Compare their description with the intended reaction. If two gestures read alike, revise the distinguishing pose and repeat the check.
+
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
 
 Add `--contact-sheet` when reviewing alignment, pose coverage, or gaze. Compare frames on the shared anchor, then inspect the motion at the intended display size. Use the labeled frame numbers to identify the poses that need repair.

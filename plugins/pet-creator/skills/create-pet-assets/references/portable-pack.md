@@ -113,7 +113,7 @@ Add an optional top-level `event_reactions` object when a named event should pla
 
 The destination app emits events and decides when a reaction can interrupt another animation. For example, Stopwatch emits `countdown.near_end` when a running countdown passes below ten seconds. The GIF preview shows the reaction clips with the other animations. Packs can omit the mapping when their destination handles playback directly.
 
-To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings.
+To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings. Add `--unlabeled-event-preview` to also export `event-preview-unlabeled.gif` with the same sequence and timing. Use it to ask a viewer what the gesture communicates before showing the clip name.
 
 Emit `timer.started` when a successful start or resume takes the running timer count from zero to one. Restoring an already-running workspace and starting another concurrent timer should preserve the working loop. For a brim pull, show the reach, hold the lowered brim, then lift the chin before returning to work. Keep the feet anchored.
 

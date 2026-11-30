@@ -270,6 +270,24 @@ class PackPetTests(unittest.TestCase):
                         times.append(preview.info["duration"])
                     self.assertEqual(times, durations)
 
+    def test_unlabeled_event_preview_preserves_scene_and_frame_timing(self):
+        self.spec["event_reactions"] = {"review.opened": "wave"}
+        result = self.run_packer("--preview-event", "review.opened", "--preview-loop", "rest",
+                                 "--unlabeled-event-preview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "event-preview.gif") as labeled, Image.open(
+            self.output / "event-preview-unlabeled.gif"
+        ) as blind:
+            self.assertEqual(blind.n_frames, labeled.n_frames)
+            self.assertEqual(blind.width, labeled.width)
+            self.assertLess(blind.height, labeled.height)
+            for index in range(blind.n_frames):
+                blind.seek(index)
+                labeled.seek(index)
+                self.assertEqual(blind.info["duration"], labeled.info["duration"])
+                scene = labeled.convert("RGB").crop((0, 0, blind.width, blind.height))
+                self.assertEqual(scene.tobytes(), blind.convert("RGB").tobytes())
+
     def test_previews_first_timer_from_idle_into_work(self):
         self.spec["animations"]["working"] = {"loop": True, "frame_ms": 400, "frames": ["b.png"]}
         self.spec["event_reactions"] = {"timer.started": "wave"}
@@ -315,7 +333,7 @@ class PackPetTests(unittest.TestCase):
         self.spec["event_reactions"] = {"timer.lap": "wave"}
         for options in [
             ["--preview-return-loop", "rest"], ["--preview-event", "timer.lap", "--preview-return-loop", "wave"],
-            ["--preview-event", "unknown"], ["--preview-loop", "rest"],
+            ["--preview-event", "unknown"], ["--preview-loop", "rest"], ["--unlabeled-event-preview"],
             ["--preview-event", "timer.lap", "--preview-loop", "wave"],
         ]:
             with self.subTest(options=options):

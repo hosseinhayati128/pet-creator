@@ -40,8 +40,11 @@ def read_frame(path: Path, size: tuple[int, int]) -> Image.Image:
     return frame
 
 
+PREVIEW_SCENE_HEIGHT = 224  # The caption occupies the strip below the scene.
+
+
 def make_preview(frame: Image.Image, label: str) -> Image.Image:
-    tile = Image.new("RGBA", (248, 248), "#24303D")
+    tile = Image.new("RGBA", (248, PREVIEW_SCENE_HEIGHT + 24), "#24303D")
     drawing = ImageDraw.Draw(tile)
     drawing.rounded_rectangle((8, 8, 239, 219), radius=12, fill="#354559")
     scaled = frame.copy()
@@ -140,8 +143,10 @@ def save_interactive_preview(path: Path, manifest: dict, sprite_sheet: Path) -> 
 def pack_pet(
     source: Path, destination: Path, preview_sizes: Sequence[int] = (),
     *, preview_event: str | None = None, preview_loop: str | None = None, preview_return_loop: str | None = None,
-    interactive_preview: bool = False, contact_sheet: bool = False,
+    interactive_preview: bool = False, contact_sheet: bool = False, unlabeled_event_preview: bool = False,
 ) -> None:
+    if unlabeled_event_preview and preview_event is None:
+        raise ValueError("--unlabeled-event-preview requires --preview-event.")
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
     if len(preview_sizes) > MAX_PREVIEW_SIZES or any(
@@ -380,6 +385,9 @@ def pack_pet(
                 frames.extend(preview_frames[span])
                 durations.extend(preview_durations[span])
             save_preview(pack / "event-preview.gif", frames, durations)
+            if unlabeled_event_preview:
+                scenes = [frame.crop((0, 0, frame.width, PREVIEW_SCENE_HEIGHT)) for frame in frames]
+                save_preview(pack / "event-preview-unlabeled.gif", scenes, durations)
         if sway is not None:
             first = manifest["animations"][drag_animation]["frames"][0]
             left, top = first["x"], first["y"]
@@ -451,6 +459,8 @@ def main() -> None:
         ),
     )
     parser.add_argument("--preview-event", metavar="EVENT", help="Write event-preview.gif for a mapped event")
+    parser.add_argument("--unlabeled-event-preview", action="store_true",
+                        help="Also write the event preview without clip captions for a gesture recognition check")
     parser.add_argument("--preview-loop", metavar="LOOP", help="Play one cycle of this loop before and after the event")
     parser.add_argument("--preview-return-loop", metavar="LOOP", help="Choose the loop played after the event")
     parser.add_argument("--interactive-preview", action="store_true", help="Write a standalone, clickable preview.html")
@@ -459,7 +469,8 @@ def main() -> None:
     try:
         pack_pet(args.source, args.destination, args.preview_sizes,
                  preview_event=args.preview_event, preview_loop=args.preview_loop, preview_return_loop=args.preview_return_loop,
-                 interactive_preview=args.interactive_preview, contact_sheet=args.contact_sheet)
+                 interactive_preview=args.interactive_preview, contact_sheet=args.contact_sheet,
+                 unlabeled_event_preview=args.unlabeled_event_preview)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         parser.exit(1, f"Pet pack error: {error}\n")
     print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
@@ -467,6 +478,8 @@ def main() -> None:
         print(f"Exported preview.html to {args.destination}")
     if args.contact_sheet:
         print(f"Exported contact-sheet.png to {args.destination}")
+    if args.unlabeled_event_preview:
+        print(f"Exported event-preview-unlabeled.gif to {args.destination}")
     if args.preview_event is not None:
         print(f"Exported event-preview.gif to {args.destination}")
     if args.preview_sizes:
