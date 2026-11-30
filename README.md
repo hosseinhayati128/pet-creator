@@ -35,6 +35,8 @@ The skill follows the destination's asset format when it has one. The default [p
 
 Add `--interactive-preview` to export a self-contained `preview.html`. Open it in a browser to choose a base animation, try the pet's reactions, and see where it settles afterward.
 
+Add `--contact-sheet` to compare all poses with frame numbers, durations, gaze angles, and a shared anchor. You can also [import a Pets v1 or v2 sprite sheet](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#import-a-pets-sprite-sheet) into the same portable format.
+
 ## Run the packer
 
 With Python 3.10 or newer, install Pillow into your project's environment and run the packer with a [source manifest](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md) and a new destination folder.

@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from contact_sheet import save_contact_sheet
+
 
 # These limits keep the comparison under seven megapixels, including labels and gaps.
 MAX_PREVIEW_SIZES = 6
@@ -138,7 +140,7 @@ def save_interactive_preview(path: Path, manifest: dict, sprite_sheet: Path) -> 
 def pack_pet(
     source: Path, destination: Path, preview_sizes: Sequence[int] = (),
     *, preview_event: str | None = None, preview_loop: str | None = None, preview_return_loop: str | None = None,
-    interactive_preview: bool = False,
+    interactive_preview: bool = False, contact_sheet: bool = False,
 ) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
@@ -351,6 +353,8 @@ def pack_pet(
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
         if interactive_preview:
             save_interactive_preview(pack / "preview.html", manifest, pack / "sprites.png")
+        if contact_sheet:
+            save_contact_sheet(pack / "contact-sheet.png", manifest, atlas)
         if greetings:
             frames = []
             durations = []
@@ -450,16 +454,19 @@ def main() -> None:
     parser.add_argument("--preview-loop", metavar="LOOP", help="Play one cycle of this loop before and after the event")
     parser.add_argument("--preview-return-loop", metavar="LOOP", help="Choose the loop played after the event")
     parser.add_argument("--interactive-preview", action="store_true", help="Write a standalone, clickable preview.html")
+    parser.add_argument("--contact-sheet", action="store_true", help="Write a PNG review sheet of all exported frames")
     args = parser.parse_args()
     try:
         pack_pet(args.source, args.destination, args.preview_sizes,
                  preview_event=args.preview_event, preview_loop=args.preview_loop, preview_return_loop=args.preview_return_loop,
-                 interactive_preview=args.interactive_preview)
+                 interactive_preview=args.interactive_preview, contact_sheet=args.contact_sheet)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         parser.exit(1, f"Pet pack error: {error}\n")
     print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
     if args.interactive_preview:
         print(f"Exported preview.html to {args.destination}")
+    if args.contact_sheet:
+        print(f"Exported contact-sheet.png to {args.destination}")
     if args.preview_event is not None:
         print(f"Exported event-preview.gif to {args.destination}")
     if args.preview_sizes:

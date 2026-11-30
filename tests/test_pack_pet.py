@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 
 PACKER = (
@@ -76,6 +76,32 @@ class PackPetTests(unittest.TestCase):
             self.assertEqual(preview.info["duration"], 200)
         self.assertFalse((self.output / "size-preview.png").exists())
         self.assertFalse((self.output / "preview.html").exists())
+        self.assertFalse((self.output / "contact-sheet.png").exists())
+
+    def test_contact_sheet_contains_every_exported_frame(self):
+        result = self.run_packer("--contact-sheet")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "contact-sheet.png") as sheet:
+            self.assertEqual(sheet.format, "PNG")
+            sheet.load()
+            colors = {color for _, color in sheet.getcolors(maxcolors=sheet.width * sheet.height)}
+        self.assertTrue({(255, 0, 0), (0, 128, 0), (0, 0, 255)} <= colors)
+
+    def test_contact_sheet_fits_wide_labels(self):
+        self.spec["name"] = "The Wonderful Woodland Warden and Willow Walker"
+        self.spec["animations"] = {
+            "Woodland Watcher Waves When Willow Walks West": self.spec["animations"]["rest"],
+        }
+        result = self.run_packer("--contact-sheet")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "contact-sheet.png") as sheet:
+            for label, top, bottom in (("name", 8, 34), ("animation", 56, 78)):
+                with self.subTest(label=label):
+                    band = sheet.crop((0, top, sheet.width, bottom))
+                    background = Image.new("RGB", band.size, sheet.getpixel((0, 0)))
+                    bounds = ImageChops.difference(band, background).getbbox()
+                    self.assertIsNotNone(bounds)
+                    self.assertLessEqual(bounds[2], sheet.width - 16)
 
     def test_interactive_preview_embeds_the_exported_pack_safely(self):
         self.spec["name"] = "Rook </script><script>alert(1)</script>"

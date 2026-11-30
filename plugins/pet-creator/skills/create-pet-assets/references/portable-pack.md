@@ -38,6 +38,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
 | `preview.html` | Optional standalone interactive preview of looping animations, mapped events, and individual reactions. |
+| `contact-sheet.png` | Optional visual review of every animation frame and gaze pose with a common anchor mark. |
 | `greetings-preview.gif` | Greetings in click order with a short idle hold before each when an idle loop exists. |
 | `fidget-preview.gif` | Pre-sleep one-shot at authored timing, framed by short idle holds when available. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
@@ -47,6 +48,20 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_size`. Place the anchor at the pet's current position. The manifest's `loop` and `duration_ms` drive playback. GIF timing is rounded to centiseconds.
 
 The default pack supports frame durations of 10 through 60,000 milliseconds and atlases of up to 8,192 pixels on a side and 16,777,216 pixels in total.
+
+## Import a Pets sprite sheet
+
+Convert a local Pets PNG or WebP atlas into a portable pack with the same artwork. The importer reads the 8×9 v1 grid or the 8×11 v2 grid of 192×208 cells. It preserves all sixteen clockwise gaze poses from v2. The nine animation clips use the published Codex v1 durations as portable defaults. [Codex row and timing reference](https://github.com/openai/skills/blob/main/skills/.curated/hatch-pet/references/animation-rows.md)
+
+```sh
+python scripts/import_pets_atlas.py Luffy-spritesheet.png luffy-pack --name Luffy --contact-sheet --interactive-preview
+```
+
+The importer estimates the shared anchor at the horizontal center and the lowest visible pixel row of the first idle frame. Specify `--anchor X Y` in source-cell coordinates to use a different pivot. If a sprite touches a cell edge, the importer adds a one-pixel transparent border to every exported frame and shifts the anchor with the artwork. The padded frames are 194×210 pixels. The destination app selects the clip to play for each interaction.
+
+## Contact sheet
+
+Use `--contact-sheet` with the packer or importer. Open `contact-sheet.png` to compare each frame against the transparency checkerboard and the shared anchor cross. Each frame label gives its index and duration. Gaze labels give the clockwise angle from up. Review the sheet for clipping and pose consistency, then use the motion preview to assess timing.
 
 ## Interactive preview
 

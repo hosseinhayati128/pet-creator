@@ -11,6 +11,8 @@ Start from the destination and the moments the character should express. Deliver
 
 Read the app's asset loader, manifest, or sample pack if one exists. Use its filenames, cell size, frame count, order, timing, and alpha requirements. Otherwise use the [portable pet pack](references/portable-pack.md). Ask for a missing art reference when the requested character depends on it. For an open brief, choose a simple character and a small set of motions that fit the destination.
 
+When the user supplies an existing Pets v1 or v2 atlas, use the [Pets importer](references/portable-pack.md#import-a-pets-sprite-sheet) to carry its artwork and any gaze poses into a portable pack. Use the resulting clip names when discussing the destination's event bindings.
+
 For each requested animation, record its name, what makes it play, and whether it loops or plays once. For an event-driven desktop companion, start with idle motion and add only the reactions the brief calls for. Choose a stable anchor inside a transparent canvas and carry it through every frame. Judge readability at the actual display size.
 
 For a pet that looks toward a cursor or target, prepare directional poses using the anchor from its idle pose. Review up, right, down, and left first, then the intermediate poses. The [portable pack's look direction format](references/portable-pack.md#look-directions) defines playback order and angle labels.
@@ -59,6 +61,8 @@ Inspect the returned image before extracting frames. Check that every requested 
 For the portable target, run `python scripts/pack_pet.py SOURCE.json NEW-OUTPUT-DIRECTORY` with the script path resolved from this skill folder. It checks cell sizes and transparency and writes `pet.json`, `sprites.png`, and `preview.gif`. For a target with its own contract, produce its required files, run its available importer or checks, and preview those exported frames at their playback cadence.
 
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
+
+Add `--contact-sheet` when reviewing alignment, pose coverage, or gaze. Compare frames on the shared anchor, then inspect the motion at the intended display size. Use the labeled frame numbers to identify the poses that need repair.
 
 When a portable pet has interactions, add `--interactive-preview` and open the exported `preview.html` in a browser. Try the reaction buttons from their intended base loops and check where each reaction should settle. Share the HTML file so the user can try those interactions offline. See the [interactive preview](references/portable-pack.md#interactive-preview).
 
