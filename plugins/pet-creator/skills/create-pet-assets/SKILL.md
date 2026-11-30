@@ -45,12 +45,15 @@ For a gentler landing after a pause in a drag, author a quiet set-down and a mov
 
 Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.
 
+For a reaction with a handheld prop, choose which hand holds it and where it ends up. On the contact sheet, trace the prop from first contact through release or concealment. If the pet stows an item, show it partly tucked away before it disappears. For a left/right variant, flip each frame within its cell and preserve playback order. Check the holding hand, asymmetric markings, and lighting. Draw the opposite direction separately if flipping moves an identifying detail to the wrong side. Replay the gesture at display size to see whether the handoff or tuck reads.
+
 For a scalable pet, use original high-detail art and author the frame canvas at or above the largest intended physical display size, including DPI scaling. Keep the shared `anchor` and any `drag_anchor` in the authored frame's pixel coordinates.
 
 Inspect the returned image before extracting frames. Check that every requested pose exists in the expected order and that the character's features, scale, and ground contact agree. Crop and pad the approved artwork onto equal transparent canvases. Use a fixed pivot as a registration guide, with deliberate movement for gestures such as a hop. Save individual PNGs in playback order.
 
 | Observation | Correction |
 | --- | --- |
+| The body shrinks when an arm, wing, or tail extends | Compare a stable landmark such as head width in the source and exported frames. If only the export changes it, fit the widest pose once and reuse that scale for the whole clip. |
 | Character shifts during a stationary loop | Align the feet or intended pivot across the loop. |
 | Artwork fills a cell or clips at an edge | Refit the entire motion at a consistent scale with a clear margin. |
 | Expressions or markings change by accident | Regenerate affected poses using the canonical character as reference. |
