@@ -37,6 +37,7 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 | `pet.json` | Version 1 manifest with the sprite sheet filename, shared size and anchor, and ordered frame coordinates and durations for each animation. |
 | `sprites.png` | Transparent PNG with one row per animation and an optional final row of look poses. The manifest gives each occupied cell's top-left `x` and `y`. |
 | `preview.gif` | Labeled preview of the exported animations and any look poses in manifest order. |
+| `preview.html` | Optional standalone interactive preview of looping animations, mapped events, and individual reactions. |
 | `greetings-preview.gif` | Greetings in click order with a short idle hold before each when an idle loop exists. |
 | `fidget-preview.gif` | Pre-sleep one-shot at authored timing, framed by short idle holds when available. |
 | `wake-preview.gif` | Focused preview when the pack has a wake-up animation. |
@@ -46,6 +47,18 @@ python scripts/pack_pet.py path/to/source.json path/to/pet-pack
 A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_size`. Place the anchor at the pet's current position. The manifest's `loop` and `duration_ms` drive playback. GIF timing is rounded to centiseconds.
 
 The default pack supports frame durations of 10 through 60,000 milliseconds and atlases of up to 8,192 pixels on a side and 16,777,216 pixels in total.
+
+## Interactive preview
+
+Add `--interactive-preview` and open the resulting `preview.html` locally. The page contains the exported sprite sheet and frame timings, so it can be shared as a single file and opened offline.
+
+```sh
+python scripts/pack_pet.py path/to/source.json path/to/pet-pack --interactive-preview
+```
+
+For example, map `treasure.found` to `happy_hop` in `event_reactions`. Choose an idle or exploration loop and click **Treasure found** to watch the hop. **After reaction** can return to the base or switch to another loop. A pack with no loops holds the last frame of the reaction. One-shot animations without a mapping get their own buttons.
+
+Buttons fire the authored clips immediately. The destination still defines when its events fire and which reactions can interrupt each other.
 
 ## Preview display sizes
 
@@ -74,9 +87,11 @@ Add an optional top-level `event_reactions` object when a named event should pla
 ```json
 "event_reactions": {
   "countdown.near_end": "heads_up",
+  "timer.started": "ready_to_work",
   "todo.created": "eager_step",
   "tools.opened_above": "glance_up",
   "tools.opened_below": "glance_down",
+  "timer.paused": "take_a_breather",
   "task.done": "celebrate"
 }
 ```
@@ -85,9 +100,13 @@ The destination app emits events and decides when a reaction can interrupt anoth
 
 To preview a specific event, add `--preview-event EVENT` to the packer command. Add `--preview-loop LOOP` to play one cycle of that animation on each side of the reaction. For example, a pack mapping `timer.lap` to a salute can use `--preview-event timer.lap --preview-loop working`. Inspect the transitions in `event-preview.gif` at the authored frame timings.
 
+Emit `timer.started` when a successful start or resume takes the running timer count from zero to one. Restoring an already-running workspace and starting another concurrent timer should preserve the working loop. For a brim pull, show the reach, hold the lowered brim, then lift the chin before returning to work. Keep the feet anchored.
+
 Emit `todo.created` once after the new task is saved locally. Opening or canceling the editor, editing an existing task, and later sync retries should leave the current animation alone. For an eager step, turn the eyes toward the goal, then draw three distinct silhouettes: crouched push-off, grinning raised-foot stride, and arms-out landing. Check the middle poses side by side at desktop size, and return to the standing anchor. Resume the current idle or working loop afterward.
 
 For a pet toolbar, select the event from the final on-screen placement once per opening. Play it while the pet is idle. Keep each gaze brief (roughly half a second), then return to idle or cursor tracking. Timer and direct pet interactions take priority. Both mappings are optional.
+
+Stopwatch emits `timer.paused` when the user pauses the last running timer. Resuming a timer interrupts the break. Set `--preview-return-loop idle` alongside `--preview-loop working` to review an event that changes the resting state. With only `--preview-return-loop`, the preview starts on the reaction itself.
 
 ## Greetings
 

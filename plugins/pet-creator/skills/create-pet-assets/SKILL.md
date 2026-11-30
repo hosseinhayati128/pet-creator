@@ -17,9 +17,15 @@ For a pet that looks toward a cursor or target, prepare directional poses using 
 
 For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
 
+Choose events from what the character and its destination actually do. A game companion might react to `treasure.found`, a website mascot to `visitor.arrived`, and a desktop pet to `pet.clicked`. If the app has no event contract yet, name the actions from the brief so they can be tested in the preview.
+
+For a first-timer ready pose, map `timer.started` to a non-looping clip. Preview idle → ready → working with `--preview-event timer.started --preview-loop idle --preview-return-loop working`.
+
 For a new todo saved locally, map `todo.created` to a short reaction that shows how this particular character feels about a new goal. Preview it with `--preview-event todo.created --preview-loop idle`. Keep the larger celebration for completing the task.
 
 For a hover toolbar, author two brief glances using the same idle anchor. Map `tools.opened_above` and `tools.opened_below` to the matching one-shots. Preview each from idle with `--preview-event` and `--preview-loop idle`.
+
+For a timer pause reaction, map `timer.paused` to a short break pose. Preview the change from work to rest with `--preview-event timer.paused --preview-loop working --preview-return-loop idle`.
 
 For alternate click greetings, use an ordered list of one-shot animations in [greetings](references/portable-pack.md#greetings). Make the reactions distinguishable at desktop size and review them in click order in `greetings-preview.gif`.
 
@@ -53,5 +59,7 @@ Inspect the returned image before extracting frames. Check that every requested 
 For the portable target, run `python scripts/pack_pet.py SOURCE.json NEW-OUTPUT-DIRECTORY` with the script path resolved from this skill folder. It checks cell sizes and transparency and writes `pet.json`, `sprites.png`, and `preview.gif`. For a target with its own contract, produce its required files, run its available importer or checks, and preview those exported frames at their playback cadence.
 
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
+
+When a portable pet has interactions, add `--interactive-preview` and open the exported `preview.html` in a browser. Try the reaction buttons from their intended base loops and check where each reaction should settle. Share the HTML file so the user can try those interactions offline. See the [interactive preview](references/portable-pack.md#interactive-preview).
 
 For a scalable portable pack, use the optional [size preview](references/portable-pack.md#preview-display-sizes) to check readability at representative physical display sizes.

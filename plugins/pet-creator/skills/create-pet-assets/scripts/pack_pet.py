@@ -1,6 +1,7 @@
 """Pack aligned PNG frames into a sprite sheet, manifest, and motion preview."""
 
 import argparse
+import base64
 import json
 import math
 import tempfile
@@ -125,9 +126,19 @@ def save_drag_sway_preview(path: Path, frame: Image.Image, grip: tuple[int, int]
     save_preview(path, poses, [50] * samples)
 
 
+def save_interactive_preview(path: Path, manifest: dict, sprite_sheet: Path) -> None:
+    atlas = base64.b64encode(sprite_sheet.read_bytes()).decode("ascii")
+    # Escape markup delimiters before embedding arbitrary names in a script element.
+    payload = json.dumps({"manifest": manifest, "atlas": f"data:image/png;base64,{atlas}"})
+    payload = payload.replace("<", "\\u003c")
+    template = Path(__file__).with_name("interactive_preview.html").read_text(encoding="utf-8")
+    path.write_text(template.replace("<!-- PET_PACK -->", payload, 1), encoding="utf-8")
+
+
 def pack_pet(
     source: Path, destination: Path, preview_sizes: Sequence[int] = (),
-    *, preview_event: str | None = None, preview_loop: str | None = None,
+    *, preview_event: str | None = None, preview_loop: str | None = None, preview_return_loop: str | None = None,
+    interactive_preview: bool = False,
 ) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"Output already exists: {destination}")
@@ -251,6 +262,10 @@ def pack_pet(
         if preview_loop not in animations or not animations[preview_loop]["loop"]:
             raise ValueError("--preview-loop must name an existing looping animation.")
 
+    if preview_return_loop is not None:
+        if preview_event is None or not animations.get(preview_return_loop, {}).get("loop"):
+            raise ValueError("--preview-return-loop requires a mapped event and a looping return animation.")
+
     place_delay = spec.get("place_after_still_ms")
     if "place_after_still_ms" in spec:
         if type(place_delay) is not int or not 1 <= place_delay <= 2_147_483_647:
@@ -334,6 +349,8 @@ def pack_pet(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        if interactive_preview:
+            save_interactive_preview(pack / "preview.html", manifest, pack / "sprites.png")
         if greetings:
             frames = []
             durations = []
@@ -348,7 +365,10 @@ def pack_pet(
         if preview_event is not None:
             sequence = [event_reactions[preview_event]]
             if preview_loop is not None:
-                sequence = [preview_loop, *sequence, preview_loop]
+                sequence.insert(0, preview_loop)
+            return_loop = preview_return_loop or preview_loop
+            if return_loop is not None:
+                sequence.append(return_loop)
             frames = []
             durations = []
             for label in sequence:
@@ -428,13 +448,18 @@ def main() -> None:
     )
     parser.add_argument("--preview-event", metavar="EVENT", help="Write event-preview.gif for a mapped event")
     parser.add_argument("--preview-loop", metavar="LOOP", help="Play one cycle of this loop before and after the event")
+    parser.add_argument("--preview-return-loop", metavar="LOOP", help="Choose the loop played after the event")
+    parser.add_argument("--interactive-preview", action="store_true", help="Write a standalone, clickable preview.html")
     args = parser.parse_args()
     try:
         pack_pet(args.source, args.destination, args.preview_sizes,
-                 preview_event=args.preview_event, preview_loop=args.preview_loop)
+                 preview_event=args.preview_event, preview_loop=args.preview_loop, preview_return_loop=args.preview_return_loop,
+                 interactive_preview=args.interactive_preview)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         parser.exit(1, f"Pet pack error: {error}\n")
     print(f"Exported pet.json, sprites.png, and preview.gif to {args.destination}")
+    if args.interactive_preview:
+        print(f"Exported preview.html to {args.destination}")
     if args.preview_event is not None:
         print(f"Exported event-preview.gif to {args.destination}")
     if args.preview_sizes:

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet preview</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: dark; color: #f6f0e4; background: #171b22; }
+  body { margin: 0; padding: clamp(1rem, 5vw, 3rem); }
+  main { max-width: 38rem; margin: auto; }
+  h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); margin: 0 0 1rem; overflow-wrap: anywhere; }
+  h2 { font-size: 1rem; margin: 1.4rem 0 .65rem; }
+  figure { margin: 0; border: 1px solid #50586a; border-radius: 1rem; overflow: hidden; }
+  .stage { display: grid; place-items: center; height: clamp(13rem, 52vh, 21rem);
+    background: repeating-conic-gradient(#252e39 0% 25%, #2c3744 0% 50%) 50% / 24px 24px; }
+  canvas { display: block; width: 86%; height: 86%; max-width: 20rem; max-height: 17rem; object-fit: contain; }
+  figcaption { padding: .7rem 1rem; background: #222936; display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+  output { overflow-wrap: anywhere; }
+  .choices, #buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+  label { display: grid; gap: .3rem; min-width: 0; flex: 1 1 12rem; }
+  button, select { font: inherit; color: inherit; padding: .5rem .75rem; min-height: 2.5rem;
+    background: #303a4a; border: 1px solid #616e82; border-radius: .5rem; }
+  button { cursor: pointer; overflow-wrap: anywhere; }
+  button:hover:not(:disabled) { background: #3b4b61; }
+  button:disabled, select:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid #ffda91; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <h1 id="name">Pet preview</h1>
+  <figure>
+    <div class="stage"><canvas role="img" aria-label="Pet animation"></canvas></div>
+    <figcaption><output id="status" aria-live="polite">Loading sprites…</output><button id="pause" disabled>Pause</button></figcaption>
+  </figure>
+  <div class="choices" id="choices" hidden>
+    <label>Base animation<select id="base" disabled></select></label>
+    <label id="return-choice">After reaction<select id="return" disabled><option value="">Return to base</option></select></label>
+  </div>
+  <section id="reactions" hidden>
+    <h2>Try a reaction</h2>
+    <div id="buttons"></div>
+  </section>
+</main>
+<script type="application/json" id="pet-pack"><!-- PET_PACK --></script>
+<script>
+  const { manifest, atlas } = JSON.parse(document.getElementById("pet-pack").textContent);
+  const clips = new Map(Object.entries(manifest.animations));
+  const loops = [...clips].filter(([, clip]) => clip.loop).map(([name]) => name);
+  const canvas = document.querySelector("canvas");
+  const [width, height] = manifest.frame_size;
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  const status = document.querySelector("#status");
+  const pause = document.querySelector("#pause");
+  const base = document.querySelector("#base");
+  const after = document.querySelector("#return");
+  const artwork = new Image();
+  let timer;
+  let clipName;
+  let frameIndex = 0;
+  let finished = false;
+  let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function label(name) {
+    const words = name.replace(/[._-]+/g, " ").trim() || name;
+    return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+  }
+
+  function render() {
+    clearTimeout(timer);
+    const clip = clips.get(clipName);
+    const frame = clip.frames[frameIndex];
+    context.clearRect(0, 0, width, height);
+    context.drawImage(artwork, frame.x, frame.y, width, height, 0, 0, width, height);
+    pause.textContent = paused ? "Play" : "Pause";
+    pause.disabled = finished;
+    if (!paused && !finished) {
+      timer = setTimeout(advance, frame.duration_ms);
+    }
+  }
+
+  function play(name, hold = false) {
+    clipName = name;
+    frameIndex = 0;
+    finished = hold;
+    status.textContent = label(name);
+    render();
+  }
+
+  function advance() {
+    const clip = clips.get(clipName);
+    if (frameIndex + 1 < clip.frames.length) {
+      frameIndex++;
+    } else if (clip.loop) {
+      frameIndex = 0;
+    } else if (base.value) {
+      base.value = after.value || base.value;
+      play(base.value);
+      return;
+    } else {
+      finished = true;
+    }
+    render();
+  }
+
+  function action(title, name, eventId) {
+    const button = document.createElement("button");
+    button.textContent = title;
+    if (eventId) button.title = eventId;
+    button.addEventListener("click", () => {
+      paused = false;
+      play(name);
+    });
+    document.querySelector("#buttons").append(button);
+  }
+
+  artwork.addEventListener("load", () => {
+    document.querySelector("#name").textContent = manifest.name;
+    document.title = manifest.name + " · Pet preview";
+    canvas.setAttribute("aria-label", manifest.name);
+    for (const name of loops) {
+      base.add(new Option(label(name), name));
+      after.add(new Option(label(name), name));
+    }
+    base.value = loops.includes("idle") ? "idle" : (loops[0] ?? "");
+    base.disabled = false;
+    after.disabled = false;
+    document.querySelector("#choices").hidden = loops.length === 0;
+    base.addEventListener("change", () => play(base.value));
+    pause.addEventListener("click", () => {
+      paused = !paused;
+      render();
+    });
+
+    const reactions = Object.entries(manifest.event_reactions ?? {});
+    const mapped = new Set(reactions.map(([, name]) => name));
+    for (const [eventId, name] of reactions) action(label(eventId), name, eventId);
+    for (const [name, clip] of clips) {
+      if (!clip.loop && !mapped.has(name)) action(label(name), name);
+    }
+    document.querySelector("#reactions").hidden = !document.querySelector("#buttons").hasChildNodes();
+    document.querySelector("#return-choice").hidden = document.querySelector("#reactions").hidden;
+    play(base.value || clips.keys().next().value, !base.value);
+  });
+  artwork.addEventListener("error", () => { status.textContent = "Could not load the sprite sheet."; });
+  artwork.src = atlas;
+</script>
+</html>

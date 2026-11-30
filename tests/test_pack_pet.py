@@ -1,4 +1,6 @@
+import base64
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -73,6 +75,22 @@ class PackPetTests(unittest.TestCase):
             preview.seek(2)
             self.assertEqual(preview.info["duration"], 200)
         self.assertFalse((self.output / "size-preview.png").exists())
+        self.assertFalse((self.output / "preview.html").exists())
+
+    def test_interactive_preview_embeds_the_exported_pack_safely(self):
+        self.spec["name"] = "Rook </script><script>alert(1)</script>"
+        self.spec["event_reactions"] = {"treasure.found": "wave"}
+        result = self.run_packer("--interactive-preview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (self.output / "preview.html").read_text(encoding="utf-8")
+        payload = re.search(r'<script type="application/json" id="pet-pack">(.*?)</script>', html)
+        self.assertIsNotNone(payload)
+        pack = json.loads(payload.group(1))
+        manifest = json.loads((self.output / "pet.json").read_text(encoding="utf-8"))
+        self.assertEqual(pack["manifest"], manifest)
+        self.assertEqual(pack["manifest"]["event_reactions"], {"treasure.found": "wave"})
+        self.assertEqual(base64.b64decode(pack["atlas"].split(",", 1)[1]), (self.output / "sprites.png").read_bytes())
+        self.assertNotIn("</script><script>alert(1)", html)
 
     def test_exports_size_preview_from_first_idle_frame(self):
         self.spec["animations"]["idle"] = {
@@ -226,6 +244,18 @@ class PackPetTests(unittest.TestCase):
                         times.append(preview.info["duration"])
                     self.assertEqual(times, durations)
 
+    def test_previews_first_timer_from_idle_into_work(self):
+        self.spec["animations"]["working"] = {"loop": True, "frame_ms": 400, "frames": ["b.png"]}
+        self.spec["event_reactions"] = {"timer.started": "wave"}
+        result = self.run_packer("--preview-event", "timer.started", "--preview-loop", "rest",
+                                 "--preview-return-loop", "working")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "event-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 4)
+            for i, duration in enumerate([150, 150, 200, 400]):
+                preview.seek(i)
+                self.assertEqual(preview.info["duration"], duration)
+
     def test_previews_new_todo_acknowledgment(self):
         self.spec["event_reactions"] = {"todo.created": "wave"}
         result = self.run_packer("--preview-event", "todo.created", "--preview-loop", "rest")
@@ -244,9 +274,21 @@ class PackPetTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue((self.output / "event-preview.gif").is_file())
 
+    def test_previews_pause_between_work_and_idle(self):
+        self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 450, "frames": ["a.png"]}
+        self.spec["event_reactions"] = {"timer.paused": "wave"}
+        result = self.run_packer("--preview-event", "timer.paused", "--preview-loop", "rest", "--preview-return-loop", "idle")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "event-preview.gif") as preview:
+            self.assertEqual(preview.n_frames, 4)
+            for i, ms in enumerate((150, 150, 200, 450)):
+                preview.seek(i)
+                self.assertEqual(preview.info["duration"], ms)
+
     def test_rejects_unmapped_event_or_invalid_preview_loop(self):
         self.spec["event_reactions"] = {"timer.lap": "wave"}
         for options in [
+            ["--preview-return-loop", "rest"], ["--preview-event", "timer.lap", "--preview-return-loop", "wave"],
             ["--preview-event", "unknown"], ["--preview-loop", "rest"],
             ["--preview-event", "timer.lap", "--preview-loop", "wave"],
         ]:
