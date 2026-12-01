@@ -4,6 +4,7 @@ import argparse
 import base64
 import json
 import math
+import random
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -187,6 +188,27 @@ def pack_pet(
         if type(clip.get("loop")) is not bool:
             raise ValueError(f"{label} loop must be true or false.")
 
+    rotations = spec.get("activity_rotations", {})
+    if not isinstance(rotations, dict):
+        raise ValueError("activity_rotations must map looping animations to rotation settings.")
+    for state, settings in rotations.items():
+        if not animations.get(state, {}).get("loop") or not isinstance(settings, dict):
+            raise ValueError("An activity rotation needs a looping base animation.")
+        regular, rare = settings.get("clips"), settings.get("rare")
+        if not isinstance(regular, list) or not regular or not isinstance(rare, list):
+            raise ValueError("Provide a nonempty clips list and a rare list.")
+        names = regular + rare
+        if any(not isinstance(n, str) or n not in animations or animations[n]["loop"] for n in names):
+            raise ValueError("Each diversion must name a one-shot animation.")
+        if len(set(names)) != len(names):
+            raise ValueError("Each diversion must occur once per rotation.")
+        for key in ("first_ms", "interval_ms"):
+            low, high = integer_pair(settings.get(key), key)
+            if not 0 < low <= high <= 2147483647:
+                raise ValueError(f"{key} needs an ordered positive millisecond range.")
+        if type(settings.get("rare_interval_ms")) is not int or not 0 < settings["rare_interval_ms"] <= 2147483647:
+            raise ValueError("rare_interval_ms must be a positive millisecond interval.")
+
     drag_animation = spec.get("drag_animation")
     if "drag_animation" in spec:
         if not isinstance(drag_animation, str) or drag_animation not in animations:
@@ -332,6 +354,8 @@ def pack_pet(
             preview_durations.append(180)
         manifest["look_directions"] = poses
 
+    if rotations:
+        manifest["activity_rotations"] = rotations
     if place_delay is not None:
         manifest["place_after_still_ms"] = place_delay
     if greetings:
@@ -356,6 +380,22 @@ def pack_pet(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         save_preview(pack / "preview.gif", preview_frames, preview_durations)
+        for index, (state, settings) in enumerate(rotations.items(), start=1):
+            frames, durations = [], []
+            order = list(settings["clips"])
+            random.Random(0).shuffle(order)
+            side = preview_sizes[0] if preview_sizes else 96
+            for label in order + settings["rare"]:
+                for name in (state, label, state):
+                    for pose in manifest["animations"][name]["frames"]:
+                        x, y = pose["x"], pose["y"]
+                        cell = atlas.crop((x, y, x + width, y + height))
+                        cell.thumbnail((side, side), Image.Resampling.LANCZOS)
+                        scene = Image.new("RGB", (side, side), "#354559")
+                        scene.paste(cell, ((side - cell.width) // 2, (side - cell.height) // 2), cell)
+                        frames.append(scene)
+                        durations.append(pose["duration_ms"])
+            save_preview(pack / f"rotation-{index}-preview.gif", frames, durations)
         if interactive_preview:
             save_interactive_preview(pack / "preview.html", manifest, pack / "sprites.png")
         if contact_sheet:

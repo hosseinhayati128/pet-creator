@@ -49,6 +49,34 @@ A consumer reads each frame rectangle using its `x`, `y`, and the shared `frame_
 
 The default pack supports frame durations of 10 through 60,000 milliseconds and atlases of up to 8,192 pixels on a side and 16,777,216 pixels in total.
 
+## Keeping a pet the same size between clips
+
+Use the approved idle drawing as a ruler for all clips shown in the same view. On its full transparent canvas, measure a stable body feature and mark the resting pivot. For Luffy, the straw-hat brim gives a width, the crown gives a height above ground, and the sandal soles mark the ground line. A hovering robot could use its chassis width and the center of its visor.
+
+Compare an upright pose from each clip with idle in that same coordinate system. If one scene was drawn or cropped at a different scale, match its body landmark to idle and carry that scale through the scene. Frame large props and effects around the registered character. Fitting each scene to the outermost painted pixel can shrink the pet as soon as a flag or fishing rod enters. Keep the intended drop in a crouch and the clearance under a jump.
+
+Export and display the full cells at one shared size. At the actual display size, play the outgoing recovery pose, the join, and the incoming action back to back. Also compare the first distinct standing pose on either side of a shared idle frame. An identical idle cel can hide a size jump one frame later.
+
+## Expression changes in a held pose
+
+Start with the exact pose where the pet notices something. For example, a moth inspecting a lantern might lift one antenna when the light flickers. Luffy checks over his shoulder when he hides food, goes wide-eyed when caught chewing, then purses his lips to look innocent. Choose reactions that fit the character and the cause.
+
+For an expression inside an existing silhouette, draw the new features on the same canvas and align them to fixed landmarks such as the bridge of the nose or the rim of a visor. Paint a grayscale mask over the features being replaced. White reveals the redraw, black protects the original, and gray softens the boundary. Keep any foreground fingers, glasses, or props black. Transparent pixels in the mask or redraw also preserve the original.
+
+```sh
+python scripts/make_expression_cel.py frames/inspect.png art/squint.png art/visor-mask.png frames/inspect-squint.png
+```
+
+The helper writes a new PNG with the pose's original alpha and canvas. Use a full pose drawing for motion that changes the silhouette, such as a raised antenna. If the pet moves on the next drawing, register the expression to that pose before carrying it forward.
+
+To let the eyes react during an 800 ms inspection, split that hold in the source clip. Here the pet watches the object for 240 ms and squints for the remaining 560 ms.
+
+```json
+{"loop": false, "frames": ["frames/inspect.png", "frames/inspect-squint.png"], "frame_ms": [240, 560]}
+```
+
+Play the exported clip at the pet's display size. The change should be legible while the body holds still. Inspect both drawings for a second eyelid, a shifted marking, or a prop edge covered by the redraw.
+
 ## Import a Pets sprite sheet
 
 Convert a local Pets PNG or WebP atlas into a portable pack with the same artwork. The importer reads the 8×9 v1 grid or the 8×11 v2 grid of 192×208 cells. It preserves all sixteen clockwise gaze poses from v2. The nine animation clips use the published Codex v1 durations as portable defaults. [Codex row and timing reference](https://github.com/openai/skills/blob/main/skills/.curated/hatch-pet/references/animation-rows.md)
@@ -177,3 +205,13 @@ Set the optional `idle_sleep.wake_animation` to an animation from the same pack 
 The optional `fidget` names a non-looping clip. Its positive integer `after_ms` counts from the same last activity as sleep. Allow enough time for its full duration before the sleep deadline. Play it once per idle stretch. A shorter clip returns to idle without restarting the inactivity clock. When the frame durations exactly fill the remaining time, transition directly to sleep. For example, a 25,000 ms clip starting at 35,000 ms leads into sleep at 60,000 ms. The focused preview includes one cycle of the sleep pose for this ending. A nearby cursor, press, drag, timer start or event can take over immediately. If the host resumes after the sleep deadline, go straight to sleep. Older packs can omit this field.
 
 The packer writes `wake-preview.gif` with one cycle of sleep, the wake-up animation, and the `idle` loop when present. The host decides which wake triggers play it. In Stopwatch, an approaching cursor plays the wake-up animation. Clicks, drags, and timers can take over immediately.
+
+## Activity rotations
+
+Use an optional rotation on any long-running animation. For example:
+
+```json
+{"activity_rotations":{"watch":{"clips":["inspect","snack"],"rare":["dance"],"first_ms":[30000,45000],"interval_ms":[60000,120000],"rare_interval_ms":720000}}}
+```
+
+The key names a looping animation. Each diversion names a distinct one-shot. An empty rare list is valid. Count time while the state is active, draw each regular clip once per shuffled round, and carry recent choices across pauses. Give user actions priority. Rare clips take an occasional regular slot. The packer exports a numbered GIF per rotation showing each diversion between base cycles at authored frame timings. Waiting intervals are omitted for review.

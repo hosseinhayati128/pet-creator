@@ -17,7 +17,7 @@ For each requested animation, record its name, what makes it play, and whether i
 
 For a pet that looks toward a cursor or target, prepare directional poses using the anchor from its idle pose. Review up, right, down, and left first, then the intermediate poses. The [portable pack's look direction format](references/portable-pack.md#look-directions) defines playback order and angle labels.
 
-For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
+For an app event that should trigger a one-shot, use the event ID the destination emits and link it to a non-looping clip with [app event reactions](references/portable-pack.md#app-event-reactions). Use `--preview-event` with the event ID to inspect its reaction. When two actions have opposite meanings, such as apply and undo, compare their unlabeled previews side by side in shuffled order at the intended display size. Ask a viewer which action each clip suggests. If they look interchangeable, strengthen the distinguishing pose or hold before adding detail. Include `--preview-loop` when you want to review the transition back into an ongoing activity.
 
 Choose events from what the character and its destination actually do. A game companion might react to `treasure.found`, a website mascot to `visitor.arrived`, and a desktop pet to `pet.clicked`. If the app has no event contract yet, name the actions from the brief so they can be tested in the preview.
 
@@ -43,6 +43,10 @@ For a gentler landing after a pause in a drag, author a quiet set-down and a mov
 
 ## Produce the frames
 
+Give each expression a reason to change. Decide what the pet notices, how it feels about it, and which visible feature carries the reaction at display size. A robot can narrow its visor as it inspects a find. A creature with no face can swivel an ear or open its frill. Carry the reaction across body drawings until the next beat.
+
+When revising an approved pose, use the [expression cel workflow](references/portable-pack.md#expression-changes-in-a-held-pose) to redraw the visible features inside a mask. Split the existing hold between the original and revised drawings. Watch the change at its authored speed, with special attention to anything crossing the face.
+
 Use supplied sprites when they fit the brief. For new art, establish a canonical character pose and use it as a visual reference for each motion, or generate a small ordered pose board that establishes the look across all requested motions. Use the host's image generation or editing tool for generated artwork. Give it clear pose direction, equal cells and gutters when packing a strip, a consistent scale and viewpoint, and a transparent background.
 
 For a reaction with a handheld prop, choose which hand holds it and where it ends up. On the contact sheet, trace the prop from first contact through release or concealment. If the pet stows an item, show it partly tucked away before it disappears. For a left/right variant, flip each frame within its cell and preserve playback order. Check the holding hand, asymmetric markings, and lighting. Draw the opposite direction separately if flipping moves an identifying detail to the wrong side. Replay the gesture at display size to see whether the handoff or tuck reads.
@@ -54,6 +58,7 @@ Inspect the returned image before extracting frames. Check that every requested 
 | Observation | Correction |
 | --- | --- |
 | The body shrinks when an arm, wing, or tail extends | Compare a stable landmark such as head width in the source and exported frames. If only the export changes it, fit the widest pose once and reuse that scale for the whole clip. |
+| The pet changes size when switching GIFs or clips | Compare each scene’s standing pose with the same idle drawing. Match a stable body landmark and the resting pivot, then replay the join at display size. [Cross-clip sizing guide](references/portable-pack.md#keeping-a-pet-the-same-size-between-clips) |
 | Character shifts during a stationary loop | Align the feet or intended pivot across the loop. |
 | Artwork fills a cell or clips at an edge | Refit the entire motion at a consistent scale with a clear margin. |
 | Expressions or markings change by accident | Regenerate affected poses using the canonical character as reference. |
@@ -74,3 +79,5 @@ Add `--contact-sheet` when reviewing alignment, pose coverage, or gaze. Compare 
 When a portable pet has interactions, add `--interactive-preview` and open the exported `preview.html` in a browser. Try the reaction buttons from their intended base loops and check where each reaction should settle. Share the HTML file so the user can try those interactions offline. See the [interactive preview](references/portable-pack.md#interactive-preview).
 
 For a scalable portable pack, use the optional [size preview](references/portable-pack.md#preview-display-sizes) to check readability at representative physical display sizes.
+
+For variety during any long-running state, configure [activity rotations](references/portable-pack.md#activity-rotations) and review the full rotation preview at the destination size.

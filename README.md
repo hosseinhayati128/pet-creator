@@ -23,6 +23,14 @@ After 35 seconds of inactivity, Luffy starts to fidget. His eyelids grow heavy, 
 
 <img src="docs/media/luffy-bored-to-sleep.gif" width="256" alt="Luffy looks bored, grows drowsy, then sits cross-legged and falls asleep">
 
+### Facial expressions during a held pose
+
+On the left, Luffy hides the meat, freezes mid-chew, and tries to whistle innocently. On the right, his determined stare gives way to drooping eyelids and a yawn. The two scenes play at their original pace.
+
+<img src="docs/media/luffy-expressions.gif" width="320" alt="Luffy sneaks a bite on the left and struggles to stay awake on watch on the right">
+
+Pet Creator can apply a masked redraw to an existing pose. A robot can squint through its visor while its gripper holds steady, for example. [Create an expression cel](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#expression-changes-in-a-held-pose)
+
 ## Use in Codex
 
 Open this repository in Codex and find **Pet Creator** in the Plugins directory under the repo's **Pet Creator** marketplace. Install it and open a new chat. To make the marketplace available across projects, add the clone with `codex plugin marketplace add /path/to/pet-creator`. See the [Codex plugin guide](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually) for supported installation surfaces.
