@@ -300,6 +300,37 @@ class PackPetTests(unittest.TestCase):
                 preview.seek(i)
                 self.assertEqual(preview.info["duration"], duration)
 
+    def test_event_preview_at_display_size_preserves_cells_and_timing(self):
+        self.spec["animations"]["idle"] = {"loop": True, "frame_ms": 450, "frames": ["a.png"]}
+        self.spec["event_reactions"] = {"review.saved": "wave"}
+        result = self.run_packer("--preview-event", "review.saved", "--preview-loop", "rest",
+                                 "--preview-return-loop", "idle", "--event-preview-size", "96")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(self.output / "event-preview-at-size.gif") as preview:
+            self.assertEqual(preview.size, (96, 80))
+            self.assertEqual(preview.n_frames, 4)
+            for index, (duration, source) in enumerate(zip((150, 150, 200, 450), ("a.png", "b.png", "c.png", "a.png"))):
+                preview.seek(index)
+                self.assertEqual(preview.info["duration"], duration)
+                with Image.open(self.root / source) as original:
+                    frame = original.resize(preview.size, Image.Resampling.NEAREST)
+                    scene = Image.new("RGB", preview.size, "#354559")
+                    scene.paste(frame, mask=frame.getchannel("A"))
+                self.assertEqual(preview.convert("RGB").tobytes(), scene.tobytes())
+
+    def test_event_preview_size_requires_an_event_and_valid_size(self):
+        self.spec["event_reactions"] = {"review.saved": "wave"}
+        for options in [
+            ("--event-preview-size", "96"),
+            ("--preview-event", "review.saved", "--event-preview-size", "0"),
+            ("--preview-event", "review.saved", "--event-preview-size", "1025"),
+        ]:
+            with self.subTest(options=options):
+                result = self.run_packer(*options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--event-preview-size", result.stderr)
+                self.assertFalse(self.output.exists())
+
     def test_previews_new_todo_acknowledgment(self):
         self.spec["event_reactions"] = {"todo.created": "wave"}
         result = self.run_packer("--preview-event", "todo.created", "--preview-loop", "rest")

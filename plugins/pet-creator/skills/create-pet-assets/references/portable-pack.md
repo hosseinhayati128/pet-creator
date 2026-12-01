@@ -151,6 +151,16 @@ For a pet toolbar, select the event from the final on-screen placement once per 
 
 Stopwatch emits `timer.paused` when the user pauses the last running timer. Resuming a timer interrupts the break. Set `--preview-return-loop idle` alongside `--preview-loop working` to review an event that changes the resting state. With only `--preview-return-loop`, the preview starts on the reaction itself.
 
+### Motion previews at display size
+
+Set `--event-preview-size` with `--preview-event` to also export `event-preview-at-size.gif`. The number specifies the longest side of the GIF in pixels. The packer scales each complete sprite cell by the same factor, preserving the canvas proportions and the pet's position within it. The GIF shows the selected incoming loop, the reaction, and the selected return loop, with the same playback timing as the main event preview.
+
+```sh
+python scripts/pack_pet.py source.json output --preview-event timer.paused --preview-loop working --preview-return-loop idle --event-preview-size 96
+```
+
+View the GIF at its actual pixel size and check the full transition. A prop, contact pose, or expression that reads in an enlarged contact sheet may disappear at the in-app size.
+
 ## Greetings
 
 Use the optional `"greetings": ["wave", "laugh"]` to cycle through reactions on successive clicks or taps. Each entry names a distinct non-looping animation. The host starts at the first entry when the pet opens, advances only on a greeting it actually plays, and wraps back to the beginning. Dragging and clicks ignored during a higher-priority animation preserve the next greeting. After each one-shot, return to the current idle or working loop. Omitting the field keeps the host's usual greeting.

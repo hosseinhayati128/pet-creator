@@ -76,6 +76,8 @@ For reactions that could be mistaken for another action, add `--unlabeled-event-
 
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
 
+For an event that changes the pet's state, render the whole handoff using `--event-preview-size` and the incoming and return loops. Inspect the visible contact pose, prop placement, and first return frame at the app's display size. See [motion previews at display size](references/portable-pack.md#motion-previews-at-display-size).
+
 Add `--contact-sheet` when reviewing alignment, pose coverage, or gaze. Compare frames on the shared anchor, then inspect the motion at the intended display size. Use the labeled frame numbers to identify the poses that need repair.
 
 When a portable pet has interactions, add `--interactive-preview` and open the exported `preview.html` in a browser. Try the reaction buttons from their intended base loops and check where each reaction should settle. Share the HTML file so the user can try those interactions offline. See the [interactive preview](references/portable-pack.md#interactive-preview).
