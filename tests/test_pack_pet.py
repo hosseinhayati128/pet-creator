@@ -318,6 +318,26 @@ class PackPetTests(unittest.TestCase):
                     scene.paste(frame, mask=frame.getchannel("A"))
                 self.assertEqual(preview.convert("RGB").tobytes(), scene.tobytes())
 
+    def test_previews_a_named_clip_from_the_exported_atlas(self):
+        self.assertEqual(self.run_packer().returncode, 0)
+        manifest = self.output / "pet.json"
+        preview_path = self.root / "rest.gif"
+        result = subprocess.run(
+            [sys.executable, str(PACKER.with_name("preview_clip.py")), str(manifest), "rest",
+             str(preview_path), "--size", "96"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(preview_path) as preview:
+            self.assertEqual(preview.size, (96, 80))
+            self.assertEqual(preview.n_frames, 2)
+            for index, color in enumerate(((255, 0, 0), (0, 128, 0))):
+                preview.seek(index)
+                self.assertEqual(preview.info["duration"], 150)
+                frame = preview.convert("RGB")
+                self.assertEqual(frame.getpixel((40, 35)), color)
+                self.assertEqual(frame.getpixel((2, 2)), (53, 69, 89))
+
     def test_event_preview_size_requires_an_event_and_valid_size(self):
         self.spec["event_reactions"] = {"review.saved": "wave"}
         for options in [

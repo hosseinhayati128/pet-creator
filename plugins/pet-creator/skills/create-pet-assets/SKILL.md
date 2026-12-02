@@ -59,6 +59,7 @@ Inspect the returned image before extracting frames. Check that every requested 
 | --- | --- |
 | The body shrinks when an arm, wing, or tail extends | Compare a stable landmark such as head width in the source and exported frames. If only the export changes it, fit the widest pose once and reuse that scale for the whole clip. |
 | The pet changes size when switching GIFs or clips | Compare each scene’s standing pose with the same idle drawing. Match a stable body landmark and the resting pivot, then replay the join at display size. [Cross-clip sizing guide](references/portable-pack.md#keeping-a-pet-the-same-size-between-clips) |
+| One body part changes size for a frame or two | Compare that part in the preceding, affected, and following frames from the exported sheet at display size. For an unexplained jump, enlarge the same area in each frame and compare its width, height, and contact point. Repair the affected area, protect overlapping hands or props, and replay the sequence at its original timing. |
 | Character shifts during a stationary loop | Align the feet or intended pivot across the loop. |
 | Artwork fills a cell or clips at an edge | Refit the entire motion at a consistent scale with a clear margin. |
 | Expressions or markings change by accident | Regenerate affected poses using the canonical character as reference. |
@@ -77,6 +78,8 @@ For reactions that could be mistaken for another action, add `--unlabeled-event-
 Inspect a motion preview from the exported frames. Check loop joins, one-shot starts and landings, and how the animation reads at the intended size. Repair or identify issues that survive the structural checks. Share the preview and file paths. Save assets locally for the requested destination and use its runtime actions if app integration is part of the request.
 
 For an event that changes the pet's state, render the whole handoff using `--event-preview-size` and the incoming and return loops. Inspect the visible contact pose, prop placement, and first return frame at the app's display size. See [motion previews at display size](references/portable-pack.md#motion-previews-at-display-size).
+
+To inspect one clip from a finished pack, use [the clip preview command](references/portable-pack.md#preview-a-single-clip). Use it to judge the timing of an action or trace a prop through its frames.
 
 Add `--contact-sheet` when reviewing alignment, pose coverage, or gaze. Compare frames on the shared anchor, then inspect the motion at the intended display size. Use the labeled frame numbers to identify the poses that need repair.
 

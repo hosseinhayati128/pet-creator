@@ -72,8 +72,8 @@ def fit_frame_size(width: int, height: int, longest_side: int) -> tuple[int, int
     return max(1, round(width * longest_side / original_size)), max(1, round(height * longest_side / original_size))
 
 
-def save_event_preview_at_size(path: Path, atlas: Image.Image, manifest: dict,
-                               sequence: Sequence[str], size: int) -> None:
+def save_atlas_preview(path: Path, atlas: Image.Image, manifest: dict,
+                       sequence: Sequence[str], size: int) -> None:
     width, height = manifest["frame_size"]
     display_size = fit_frame_size(width, height, size)
     resampling = Image.Resampling.LANCZOS if size < max(width, height) else Image.Resampling.NEAREST
@@ -451,7 +451,7 @@ def pack_pet(
                 scenes = [frame.crop((0, 0, frame.width, PREVIEW_SCENE_HEIGHT)) for frame in frames]
                 save_preview(pack / "event-preview-unlabeled.gif", scenes, durations)
             if event_preview_size is not None:
-                save_event_preview_at_size(pack / "event-preview-at-size.gif", atlas, manifest, sequence, event_preview_size)
+                save_atlas_preview(pack / "event-preview-at-size.gif", atlas, manifest, sequence, event_preview_size)
         if sway is not None:
             first = manifest["animations"][drag_animation]["frames"][0]
             left, top = first["x"], first["y"]

@@ -161,6 +161,16 @@ python scripts/pack_pet.py source.json output --preview-event timer.paused --pre
 
 View the GIF at its actual pixel size and check the full transition. A prop, contact pose, or expression that reads in an enlarged contact sheet may disappear at the in-app size.
 
+### Preview a single clip
+
+Use the exported `pet.json` and its sprite sheet to preview a named animation.
+
+```sh
+python scripts/preview_clip.py pet-pack/pet.json greeting greeting.gif --size 96
+```
+
+The preview repeats the selected clip with its authored timing. It uses the full cell dimensions by default and supports sizes up to 1024 pixels on the longest side. Use a single-clip preview to inspect an action and the event preview above to inspect its transitions.
+
 ## Greetings
 
 Use the optional `"greetings": ["wave", "laugh"]` to cycle through reactions on successive clicks or taps. Each entry names a distinct non-looping animation. The host starts at the first entry when the pet opens, advances only on a greeting it actually plays, and wraps back to the beginning. Dragging and clicks ignored during a higher-priority animation preserve the next greeting. After each one-shot, return to the current idle or working loop. Omitting the field keeps the host's usual greeting.
