@@ -46,6 +46,28 @@ class PackPetTests(unittest.TestCase):
             check=False,
         )
 
+    def test_turn_preview_shows_both_gait_phases_on_one_clock(self):
+        self.assertEqual(self.run_packer().returncode, 0)
+        gif = self.root / "turn.gif"
+        command = [sys.executable, str(PACKER.with_name("preview_turn.py")), str(self.output / "pet.json"),
+                   str(gif), "--incoming", "rest", "--outgoing", "rest", "--turns", "wave", "wave",
+                   "--contacts", "0", "1", "--exit-frames", "1", "0", "--size", "24"]
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with Image.open(gif) as animation:
+            samples = []
+            for index in range(animation.n_frames):
+                animation.seek(index)
+                rgb = animation.convert("RGB")
+                samples.append((rgb.getpixel((42, 10)), rgb.getpixel((126, 10)), animation.info["duration"]))
+        red, green, blue = (255, 0, 0), (0, 128, 0), (0, 0, 255)
+        self.assertEqual(samples, [(green, red, 150), (red, green, 150), (blue, blue, 200),
+                                   (green, red, 150), (red, green, 150)])
+        command[3] = str(self.root / "invalid.gif")
+        command[command.index("--contacts") + 2] = "2"
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertFalse(Path(command[3]).exists())
+
     def test_exports_portable_atlas_metadata_and_motion(self):
         result = self.run_packer()
         self.assertEqual(result.returncode, 0, result.stderr)

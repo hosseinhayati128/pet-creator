@@ -171,6 +171,16 @@ python scripts/preview_clip.py pet-pack/pet.json greeting greeting.gif --size 96
 
 The preview repeats the selected clip with its authored timing. It uses the full cell dimensions by default and supports sizes up to 1024 pixels on the longest side. Use a single-clip preview to inspect an action and the event preview above to inspect its transitions.
 
+### Preview a turn from both feet
+
+Pick the last incoming gait frame before each foot's turn and the first outgoing frame after each turn. Frame indices start at zero. Supply the two turn clips in the same order as their incoming contacts. A pet with one shared turn can use the same clip twice.
+
+```sh
+python scripts/preview_turn.py pet-pack/pet.json turn.gif --incoming run_right --outgoing run_left --turns pivot_near_left pivot_far_left --contacts 0 4 --exit-frames 0 0 --size 96
+```
+
+The two columns show one incoming cycle ending on each selected contact, the authored turn, and one outgoing cycle. Both play against one clock at the exported frame durations. Watch the planted foot, hip and gaze through each join. Repeat with the clips for the opposite direction. This preview uses the exported cell placements. Use the contact preview with the app's movement offsets to measure a planted landmark in world coordinates.
+
 ### Preview a planted contact
 
 Use the exported pack and a separate review JSON file. Mark the same hand, foot, or prop feature in each planted frame, using the frame's source pixel coordinates. Set each offset to the placement the destination uses on screen. The target and offsets share the same scene coordinates. Use `null` after release or before contact.

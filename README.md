@@ -47,6 +47,8 @@ Add `--contact-sheet` to compare all poses with frame numbers, durations, gaze a
 
 Use the [contact preview](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#preview-a-planted-contact) to review a hand gripping a ledge, a foot staying planted, or a prop holding a contact point. It exports a GIF with a fixed guide and reports drift in the marked frames.
 
+Use the [turn preview](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#preview-a-turn-from-both-feet) to compare a change of direction with either foot leading, from the last incoming stride through the first outgoing stride.
+
 ## Run the packer
 
 With Python 3.10 or newer, install Pillow into your project's environment and run the packer with a [source manifest](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md) and a new destination folder.
