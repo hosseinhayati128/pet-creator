@@ -45,6 +45,8 @@ Add `--interactive-preview` to export a self-contained `preview.html`. Open it i
 
 Add `--contact-sheet` to compare all poses with frame numbers, durations, gaze angles, and a shared anchor. You can also [import a Pets v1 or v2 sprite sheet](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#import-a-pets-sprite-sheet) into the same portable format.
 
+Use the [contact preview](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md#preview-a-planted-contact) to review a hand gripping a ledge, a foot staying planted, or a prop holding a contact point. It exports a GIF with a fixed guide and reports drift in the marked frames.
+
 ## Run the packer
 
 With Python 3.10 or newer, install Pillow into your project's environment and run the packer with a [source manifest](plugins/pet-creator/skills/create-pet-assets/references/portable-pack.md) and a new destination folder.

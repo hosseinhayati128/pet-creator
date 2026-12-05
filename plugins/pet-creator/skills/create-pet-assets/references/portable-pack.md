@@ -171,6 +171,29 @@ python scripts/preview_clip.py pet-pack/pet.json greeting greeting.gif --size 96
 
 The preview repeats the selected clip with its authored timing. It uses the full cell dimensions by default and supports sizes up to 1024 pixels on the longest side. Use a single-clip preview to inspect an action and the event preview above to inspect its transitions.
 
+### Preview a planted contact
+
+Use the exported pack and a separate review JSON file. Mark the same hand, foot, or prop feature in each planted frame, using the frame's source pixel coordinates. Set each offset to the placement the destination uses on screen. The target and offsets share the same scene coordinates. Use `null` after release or before contact.
+
+```json
+{
+  "clip": "grab",
+  "target": [115, 64],
+  "guide": "right",
+  "frames": [
+    {"offset": [20, 0], "landmark": [95, 64]},
+    {"offset": [24, -10], "landmark": [91, 74]},
+    {"offset": [32, -20], "landmark": null}
+  ]
+}
+```
+
+```sh
+python scripts/preview_contact.py pet-pack/pet.json contact.json contact.gif --size 96
+```
+
+The GIF shows a guide extending from the target and a colored dot at each marked contact. The JSON report measures drift in source pixels and flags marks on transparent pixels. The command keeps the GIF for review and returns a failing status when a mark is off the sprite or farther from the target than `--tolerance` (2 source pixels by default). Keep the same drawn feature marked throughout the grip. Use `--size` to review the contact at its in-app size.
+
 ## Greetings
 
 Use the optional `"greetings": ["wave", "laugh"]` to cycle through reactions on successive clicks or taps. Each entry names a distinct non-looping animation. The host starts at the first entry when the pet opens, advances only on a greeting it actually plays, and wraps back to the beginning. Dragging and clicks ignored during a higher-priority animation preserve the next greeting. After each one-shot, return to the current idle or working loop. Omitting the field keeps the host's usual greeting.
